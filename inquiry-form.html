@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Send an Inquiry | Baby Dudu Docs</title>
+
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        brand: {
+                            50: '#eff6ff',
+                            100: '#dbeafe',
+                            200: '#bfdbfe',
+                            500: '#3b82f6',
+                            600: '#2563eb',
+                            700: '#1d4ed8',
+                        }
+                    }
+                }
+            }
+        };
+    </script>
+
+    <link rel="stylesheet"
+          href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+
+    <style>
+        body {
+            font-family: Inter, sans-serif;
+        }
+    </style>
+</head>
+
+<body class="bg-slate-50 min-h-screen flex items-center justify-center p-4">
+
+    <main class="w-full max-w-xl bg-white rounded-3xl shadow-sm border border-slate-200 p-6 sm:p-8">
+
+        <div class="text-center mb-8">
+            <h1 class="text-2xl font-bold text-slate-900">
+                Baby Dudu Docs
+            </h1>
+
+            <p class="text-slate-500 mt-2">
+                Send us your inquiry
+            </p>
+        </div>
+
+        <form id="inquiry-form" class="space-y-5">
+
+            <div>
+                <label for="patient-name"
+                       class="block text-sm font-semibold text-slate-700 mb-2">
+                    Full Name
+                </label>
+
+                <input
+                    type="text"
+                    id="patient-name"
+                    name="patient_name"
+                    required
+                    maxlength="100"
+                    class="w-full rounded-xl border border-slate-300 px-4 py-3 outline-none focus:ring-2 focus:ring-brand-500"
+                    placeholder="Enter your full name">
+            </div>
+
+            <div>
+                <label for="contact-number"
+                       class="block text-sm font-semibold text-slate-700 mb-2">
+                    Contact Number
+                </label>
+
+                <input
+                    type="tel"
+                    id="contact-number"
+                    name="contact_number"
+                    required
+                    maxlength="30"
+                    class="w-full rounded-xl border border-slate-300 px-4 py-3 outline-none focus:ring-2 focus:ring-brand-500"
+                    placeholder="09XXXXXXXXX">
+            </div>
+
+            <div>
+                <label for="subject"
+                       class="block text-sm font-semibold text-slate-700 mb-2">
+                    Subject
+                </label>
+
+                <input
+                    type="text"
+                    id="subject"
+                    name="subject"
+                    required
+                    maxlength="150"
+                    class="w-full rounded-xl border border-slate-300 px-4 py-3 outline-none focus:ring-2 focus:ring-brand-500"
+                    placeholder="Inquiry subject">
+            </div>
+
+            <div>
+                <label for="message"
+                       class="block text-sm font-semibold text-slate-700 mb-2">
+                    Message
+                </label>
+
+                <textarea
+                    id="message"
+                    name="message"
+                    required
+                    maxlength="3000"
+                    rows="5"
+                    class="w-full rounded-xl border border-slate-300 px-4 py-3 outline-none focus:ring-2 focus:ring-brand-500 resize-y"
+                    placeholder="Write your inquiry here..."></textarea>
+            </div>
+
+            <button
+                type="submit"
+                id="submit-button"
+                class="w-full bg-brand-600 hover:bg-brand-700 text-white font-semibold rounded-xl py-3 transition">
+                Submit Inquiry
+            </button>
+
+            <p id="form-message"
+               role="status"
+               class="text-sm text-center"
+               aria-live="polite"></p>
+
+        </form>
+    </main>
+
+    <!-- Supabase client -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+    <script src="supabaseClient.js"></script>
+
+    <script>
+        const form = document.getElementById('inquiry-form');
+        const submitButton = document.getElementById('submit-button');
+        const formMessage = document.getElementById('form-message');
+
+        form.addEventListener('submit', async function(event) {
+            event.preventDefault();
+
+            const patientName = document.getElementById('patient-name').value.trim();
+            const contactNumber = document.getElementById('contact-number').value.trim();
+            const subject = document.getElementById('subject').value.trim();
+            const message = document.getElementById('message').value.trim();
+
+            if (!patientName || !contactNumber || !subject || !message) {
+                formMessage.textContent = 'Please complete all fields.';
+                formMessage.className = 'text-sm text-center text-red-600';
+                return;
+            }
+
+            submitButton.disabled = true;
+            submitButton.textContent = 'Submitting...';
+            formMessage.textContent = '';
+
+            try {
+                const { error } = await db
+                    .from('inquiries')
+                    .insert({
+                        patient_name: patientName,
+                        contact_number: contactNumber,
+                        email: null,
+                        patient_id: null,
+                        subject: subject,
+                        message: message,
+                        status: 'Pending',
+                        source: 'web'
+                    });
+
+                if (error) throw error;
+
+                form.reset();
+
+                formMessage.textContent =
+                    'Your inquiry has been submitted successfully!';
+
+                formMessage.className =
+                    'text-sm text-center text-emerald-600';
+
+            } catch (error) {
+                console.error('Inquiry submission error:', error);
+
+                formMessage.textContent =
+                    'Unable to submit your inquiry. Please try again.';
+
+                formMessage.className =
+                    'text-sm text-center text-red-600';
+            } finally {
+                submitButton.disabled = false;
+                submitButton.textContent = 'Submit Inquiry';
+            }
+        });
+    </script>
+
+</body>
+</html>
