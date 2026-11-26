@@ -506,14 +506,27 @@ async function fetchInquiries() {
 
     if (error) {
         console.error('Error fetching inquiries:', error);
-        return [];
+
+        showToast(
+            `Failed to load inquiries: ${error.message}`
+        );
+
+        throw error;
     }
+
+    console.log('Inquiries fetched from Supabase:', data);
+
     return (data || []).map(inq => ({
         id: inq.inquiry_id,
         patient: inq.patient_name || 'Guest Patient',
         question: inq.message || inq.subject || '',
         status: inq.status || 'Pending',
-        time: inq.created_at ? new Date(inq.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : ''
+        time: inq.created_at
+            ? new Date(inq.created_at).toLocaleTimeString([], {
+                hour: '2-digit',
+                minute: '2-digit'
+            })
+            : ''
     }));
 }
 
@@ -588,6 +601,7 @@ async function loadAllDatabaseRecords() {
         appData.staffAvailability = availabilityRes;
         appData.patients = patientsRes;
         appData.inquiries = inquiriesRes;
+        console.log('Inquiries loaded:', appData.inquiries);
         appData.activities = activitiesRes;
 
         // Fetch appointments after doctors and patients exist for fallback resolution
