@@ -149,10 +149,21 @@
                     <div>
                         <p class="text-xs font-medium text-slate-400">Pending Appointments</p>
                         <h3 id="dashboard-pending-appointments" class="text-2xl font-bold text-slate-800 mt-1">—</h3>
-                        <p class="text-[11px] text-amber-600 font-semibold mt-1">Awaiting completion</p>
+                        <p class="text-[11px] text-amber-600 font-semibold mt-1">Open or awaiting outcome</p>
                     </div>
                     <div class="w-12 h-12 rounded-2xl bg-amber-50 text-amber-600 flex items-center justify-center">
                         <i data-lucide="clock" class="w-6 h-6"></i>
+                    </div>
+                </div>
+
+                <div class="bg-white p-5 rounded-3xl border border-slate-200/80 shadow-sm flex items-center justify-between">
+                    <div>
+                        <p class="text-xs font-medium text-slate-400">Needs Outcome</p>
+                        <h3 id="dashboard-appointments-needing-outcome" class="text-2xl font-bold text-slate-800 mt-1">—</h3>
+                        <p class="text-[11px] text-amber-600 font-semibold mt-1">Past visits to review</p>
+                    </div>
+                    <div class="w-12 h-12 rounded-2xl bg-amber-50 text-amber-600 flex items-center justify-center">
+                        <i data-lucide="clipboard-check" class="w-6 h-6"></i>
                     </div>
                 </div>
 
@@ -204,7 +215,7 @@
         </section>
     </main>
     <!-- TOAST NOTIFICATION BANNER -->
-    <div id="toast" class="fixed bottom-5 right-5 z-50 transform translate-y-20 opacity-0 transition-all duration-300 bg-slate-900 text-white px-5 py-3 rounded-2xl shadow-2xl flex items-center gap-3 text-xs font-semibold pointer-events-none">
+    <div id="toast" role="status" aria-live="polite" class="fixed bottom-5 right-5 z-50 transform translate-y-20 opacity-0 transition-all duration-300 bg-slate-900 text-white px-5 py-3 rounded-2xl shadow-2xl flex items-center gap-3 text-xs font-semibold pointer-events-none">
         <i data-lucide="check-circle-2" class="w-5 h-5 text-emerald-400"></i>
         <span id="toast-message">Action saved successfully!</span>
     </div>

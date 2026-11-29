@@ -142,7 +142,6 @@
                     <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between pb-6 mb-4 border-b border-slate-100 gap-4">
                         <div class="flex items-center gap-4">
                             <h2 id="schedule-calendar-title" class="text-xl font-bold text-slate-900">Appointment Schedule</h2>
-                            <span id="schedule-calendar-period" class="px-3 py-1 bg-slate-100 text-slate-600 text-xs font-semibold rounded-full border border-slate-200">Today</span>
                             <div class="schedule-nav-controls flex items-center gap-2 shrink-0">
                                 <button type="button" onclick="shiftScheduleDate(-7)" aria-label="Previous week" title="Previous week" class="schedule-nav-button inline-flex items-center justify-center rounded-full border border-slate-200 bg-white text-slate-600 hover:bg-slate-50"><i data-lucide="chevron-left" class="w-4 h-4"></i></button>
                                 <button type="button" onclick="shiftScheduleDate(7)" aria-label="Next week" title="Next week" class="schedule-nav-button inline-flex items-center justify-center rounded-full border border-slate-200 bg-white text-slate-600 hover:bg-slate-50"><i data-lucide="chevron-right" class="w-4 h-4"></i></button>
@@ -163,11 +162,11 @@
     </main>
 
     <!-- MODAL: Book New Appointment -->
-    <div id="modal-book-appointment" class="hidden fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-sm flex items-center justify-center p-4">
-        <div class="bg-white rounded-3xl border border-slate-200 max-w-lg w-full p-6 shadow-2xl space-y-4">
+    <div id="modal-book-appointment" class="hidden fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-sm flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="book-appointment-modal-title">
+        <div class="max-h-[90vh] overflow-y-auto bg-white rounded-3xl border border-slate-200 max-w-lg w-full p-6 shadow-2xl space-y-4">
             <div class="flex items-center justify-between border-b border-slate-100 pb-3">
                 <h3 id="book-appointment-modal-title" class="font-bold text-slate-800 text-lg">Book New Appointment</h3>
-                <button onclick="closeModal('modal-book-appointment')" class="text-slate-400 hover:text-slate-600"><i data-lucide="x" class="w-5 h-5"></i></button>
+                <button type="button" onclick="closeModal('modal-book-appointment')" class="text-slate-400 hover:text-slate-600" aria-label="Close appointment form"><i data-lucide="x" class="w-5 h-5"></i></button>
             </div>
 
             <form onsubmit="handleBookAppointment(event)" class="space-y-4 text-xs">
@@ -195,9 +194,10 @@
                     </div>
                     <div>
                         <label class="block font-semibold text-slate-700 mb-1">Time Slot</label>
-                        <select id="book-time" required class="w-full border border-slate-200 rounded-xl p-2.5 bg-slate-50 focus:outline-none focus:ring-2 focus:ring-brand-500">
+                        <select id="book-time" required aria-describedby="book-time-help" class="w-full border border-slate-200 rounded-xl p-2.5 bg-slate-50 focus:outline-none focus:ring-2 focus:ring-brand-500">
                             <option value="">Select a doctor and date first</option>
                         </select>
+                        <p id="book-time-help" class="mt-1 text-[11px] text-slate-500" aria-live="polite"></p>
                     </div>
                 </div>
 
@@ -214,8 +214,38 @@
         </div>
     </div>
 
+    <!-- MODAL: Appointment Details -->
+    <div id="modal-appointment-details" class="hidden fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-sm flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="appointment-details-title">
+        <div class="max-h-[90vh] overflow-y-auto bg-white rounded-3xl border border-slate-200 max-w-lg w-full p-6 shadow-2xl space-y-4">
+            <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+                <h3 id="appointment-details-title" class="font-bold text-slate-800 text-lg">Appointment Details</h3>
+                <button type="button" onclick="closeModal('modal-appointment-details')" class="text-slate-400 hover:text-slate-600" aria-label="Close appointment details"><i data-lucide="x" class="w-5 h-5"></i></button>
+            </div>
+            <dl class="grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm">
+                <div><dt class="font-semibold text-slate-500">Service</dt><dd id="appointment-details-service" class="mt-1 text-slate-800"></dd></div>
+                <div><dt class="font-semibold text-slate-500">Patient</dt><dd id="appointment-details-patient" class="mt-1 text-slate-800"></dd></div>
+                <div><dt class="font-semibold text-slate-500">Doctor</dt><dd id="appointment-details-doctor" class="mt-1 text-slate-800"></dd></div>
+                <div><dt class="font-semibold text-slate-500">Date</dt><dd id="appointment-details-date" class="mt-1 text-slate-800"></dd></div>
+                <div><dt class="font-semibold text-slate-500">Time</dt><dd id="appointment-details-time" class="mt-1 text-slate-800"></dd></div>
+                <div><dt class="font-semibold text-slate-500">Status</dt><dd id="appointment-details-status" class="mt-1 text-slate-800"></dd></div>
+                <div class="sm:col-span-2"><dt class="font-semibold text-slate-500">Notes</dt><dd id="appointment-details-notes" class="mt-1 whitespace-pre-wrap text-slate-800"></dd></div>
+            </dl>
+            <section id="appointment-details-outcomes" class="hidden rounded-2xl border border-amber-200 bg-amber-50 p-4" aria-label="Appointment outcome">
+                <p class="text-sm font-semibold text-amber-900">Confirm what happened at this appointment.</p>
+                <div class="mt-3 flex flex-wrap justify-end gap-2">
+                    <button type="button" data-appointment-outcome="No-show" onclick="updateAppointmentOutcome(this)" class="px-4 py-2 rounded-xl border border-slate-300 bg-white font-semibold text-slate-700 hover:bg-slate-50">Mark No-show</button>
+                    <button type="button" data-appointment-outcome="Completed" onclick="updateAppointmentOutcome(this)" class="px-4 py-2 rounded-xl bg-brand-600 font-semibold text-white hover:bg-brand-700">Mark Completed</button>
+                </div>
+            </section>
+            <div class="flex items-center justify-end gap-2 border-t border-slate-100 pt-4">
+                <button id="appointment-details-close" type="button" onclick="closeModal('modal-appointment-details')" class="px-4 py-2 rounded-xl border border-slate-200 font-semibold text-slate-600 hover:bg-slate-50">Close</button>
+                <button id="appointment-details-edit" type="button" onclick="editAppointmentFromDetails(this)" class="px-5 py-2 rounded-xl font-semibold bg-brand-600 text-white shadow-md hover:bg-brand-700">Edit</button>
+            </div>
+        </div>
+    </div>
+
     <!-- TOAST NOTIFICATION BANNER -->
-    <div id="toast" class="fixed bottom-5 right-5 z-50 transform translate-y-20 opacity-0 transition-all duration-300 bg-slate-900 text-white px-5 py-3 rounded-2xl shadow-2xl flex items-center gap-3 text-xs font-semibold pointer-events-none">
+    <div id="toast" role="status" aria-live="polite" class="fixed bottom-5 right-5 z-50 transform translate-y-20 opacity-0 transition-all duration-300 bg-slate-900 text-white px-5 py-3 rounded-2xl shadow-2xl flex items-center gap-3 text-xs font-semibold pointer-events-none">
         <i data-lucide="check-circle-2" class="w-5 h-5 text-emerald-400"></i>
         <span id="toast-message">Action saved successfully!</span>
     </div>

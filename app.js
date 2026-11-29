@@ -17,6 +17,10 @@ let appData = {
 let currentUserRole = '';
 let currentAuthUser = null;
 let currentStaff = null;
+let pastAppointmentReviewTimer = null;
+let pastAppointmentReviewListenersInitialized = false;
+let pastAppointmentReviewInProgress = false;
+let lastAppointmentDetailsTrigger = null;
 const APP_SETTINGS_STORAGE_KEY = 'babydududocs_settings';
 const SESSION_TIMEOUT_DEFAULT_MINUTES = 10;
 const SESSION_TIMEOUT_OPTIONS = [5, 10, 15, 30];
@@ -357,6 +361,36 @@ function parseTimeRange(slotStr) {
     };
 }
 
+function timeRangeOverlaps(firstRange, secondRange) {
+    const first = parseTimeRange(firstRange);
+    const second = parseTimeRange(secondRange);
+    if (!first.end_time || !second.end_time) return false;
+
+    const toMinutes = value => {
+        const [hour, minute] = value.split(':').map(Number);
+        return hour * 60 + minute;
+    };
+    return toMinutes(first.start_time) < toMinutes(second.end_time) &&
+        toMinutes(first.end_time) > toMinutes(second.start_time);
+}
+
+async function hasAppointmentTimeConflict(staffId, date, startTime, endTime, excludeId = '') {
+    let query = db
+        .from('appointments')
+        .select('id')
+        .eq('staff_id', staffId)
+        .eq('appointment_date', date)
+        .lt('start_time', endTime)
+        .gt('end_time', startTime)
+        .or('status.is.null,status.not.in.("Completed","completed","Done","done","Cancelled","cancelled","Canceled","canceled","No-show","no-show","No Show","no show","no_show","Needs Review","needs review","Needs_Review","needs_review")')
+        .limit(1);
+    if (excludeId) query = query.neq('id', excludeId);
+
+    const { data, error } = await query;
+    if (error) throw error;
+    return Boolean(data?.length);
+}
+
 // --- 3. SUPABASE DATABASE API FETCHERS ---
 async function fetchStaffRecords() {
     const { data, error } = await db
@@ -545,7 +579,7 @@ async function fetchActivities() {
         return [];
     }
     return (data || []).map(act => ({
-        user: act.user || currentStaff?.full_name || 'Clinic Staff',
+        user: act.actor_name || act.user || (act.auth_user_id ? 'Clinic team member' : 'System automation'),
         action: act.action || act.description || 'Performed action',
         time: act.created_at ? new Date(act.created_at).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' }) : ''
     }));
@@ -567,6 +601,7 @@ async function recordActivity(action, description) {
 
     const { error } = await db.from('activity_logs').insert([{
         auth_user_id: user.id,
+        actor_name: currentStaff?.full_name || user.email || 'Clinic Staff',
         action,
         description
     }]);
@@ -610,6 +645,7 @@ async function loadAllDatabaseRecords() {
         // Fetch appointments after doctors and patients exist for fallback resolution
         try {
             appData.appointments = await fetchAppointments();
+            await markPastAppointmentsForReview();
         } catch (error) {
             appData.appointmentsError = error.message || 'Could not load appointments.';
             throw error;
@@ -630,6 +666,7 @@ async function loadAllDatabaseRecords() {
         renderMiniCalendar();
         populateSelects();
         initAppointmentControls();
+        initializePastAppointmentReview();
     }
 }
 
@@ -1035,6 +1072,7 @@ function renderDashboardMetrics() {
     const totalAppointments = document.getElementById('dashboard-total-appointments');
     const totalPatients = document.getElementById('dashboard-total-patients');
     const pendingAppointments = document.getElementById('dashboard-pending-appointments');
+    const appointmentsNeedingOutcome = document.getElementById('dashboard-appointments-needing-outcome');
     const activeDoctors = document.getElementById('dashboard-active-doctors');
 
     if (totalAppointments) {
@@ -1045,15 +1083,26 @@ function renderDashboardMetrics() {
         const count = getPendingAppointmentCount();
         pendingAppointments.textContent = appData.appointmentsError ? '—' : count.toLocaleString();
     }
+    if (appointmentsNeedingOutcome) {
+        appointmentsNeedingOutcome.textContent = appData.appointmentsError
+            ? '—'
+            : getAppointmentsNeedingOutcomeCount().toLocaleString();
+    }
     if (activeDoctors) activeDoctors.textContent = appData.doctorsError ? '—' : appData.doctors.length.toLocaleString();
     renderWeeklyTrafficChart();
     renderReportMetrics();
 }
 
 function getPendingAppointmentCount() {
-    const closedStatuses = ['Completed', 'Cancelled'];
+    const closedStatuses = ['Completed', 'Cancelled', 'No-show'];
     return appData.appointments.filter(appointment =>
         !closedStatuses.includes(normalizeAppointmentStatus(appointment.status))
+    ).length;
+}
+
+function getAppointmentsNeedingOutcomeCount() {
+    return appData.appointments.filter(appointment =>
+        normalizeAppointmentStatus(appointment.status) === 'Needs Review'
     ).length;
 }
 
@@ -1062,6 +1111,7 @@ function renderReportMetrics() {
     const completedAppointments = document.getElementById('report-completed-appointments');
     const totalPatients = document.getElementById('report-total-patients');
     const pendingAppointments = document.getElementById('report-pending-appointments');
+    const appointmentsNeedingOutcome = document.getElementById('report-appointments-needing-outcome');
     const activeDoctors = document.getElementById('report-active-doctors');
     const completedCount = appData.appointments.filter(appointment =>
         normalizeAppointmentStatus(appointment.status) === 'Completed'
@@ -1072,6 +1122,11 @@ function renderReportMetrics() {
     if (completedAppointments) completedAppointments.textContent = appData.appointmentsError ? '—' : completedCount.toLocaleString();
     if (totalPatients) totalPatients.textContent = appData.patientsError ? '—' : appData.patients.length.toLocaleString();
     if (pendingAppointments) pendingAppointments.textContent = appData.appointmentsError ? '—' : pendingCount.toLocaleString();
+    if (appointmentsNeedingOutcome) {
+        appointmentsNeedingOutcome.textContent = appData.appointmentsError
+            ? '—'
+            : getAppointmentsNeedingOutcomeCount().toLocaleString();
+    }
     if (activeDoctors) activeDoctors.textContent = appData.doctorsError ? '—' : appData.doctors.length.toLocaleString();
     renderAppointmentsByServiceChart();
     renderMonthlyPatientTrafficChart();
@@ -1444,6 +1499,11 @@ function openEditScheduleModal(id) {
     const appointment = appData.appointments.find(item => String(item.id) === String(id));
     const form = document.querySelector('#modal-book-appointment form');
     if (!appointment || !form) return;
+    if (isAppointmentLocked(appointment)) {
+        showToast('Completed, no-show, or past appointments cannot be changed.');
+        return;
+    }
+
     populateSelects();
     form.reset();
     document.getElementById('book-appointment-id').value = String(appointment.id);
@@ -1451,13 +1511,114 @@ function openEditScheduleModal(id) {
     document.getElementById('book-doctor-select').value = appointment.staff_id;
     populateServiceTypes(appointment.service);
     document.getElementById('book-date').value = appointment.date;
-    document.getElementById('book-date').min = '';
+    document.getElementById('book-date').min = dateKey(new Date());
     refreshAppointmentTimeSlots(appointment.id);
     document.getElementById('book-time').value = appointment.time;
     document.getElementById('book-notes').value = appointment.notes || '';
     document.getElementById('book-appointment-modal-title').textContent = 'Edit Appointment';
     document.getElementById('book-appointment-submit').textContent = 'Save Changes';
     document.getElementById('modal-book-appointment')?.classList.remove('hidden');
+    document.getElementById('book-patient-select')?.focus();
+}
+
+function openAppointmentDetails(id) {
+    const appointment = appData.appointments.find(item => String(item.id) === String(id));
+    if (!appointment) return;
+
+    lastAppointmentDetailsTrigger = document.activeElement;
+    document.getElementById('appointment-details-title').textContent = 'Appointment Details';
+    document.getElementById('appointment-details-service').textContent = appointment.service || 'Not specified';
+    document.getElementById('appointment-details-patient').textContent = appointment.patient || 'Unknown Patient';
+    document.getElementById('appointment-details-doctor').textContent = appointment.doctor || 'Unknown Staff';
+    document.getElementById('appointment-details-date').textContent = appointment.date || 'Not specified';
+    document.getElementById('appointment-details-time').textContent = appointment.time || 'Not specified';
+    document.getElementById('appointment-details-status').textContent = normalizeAppointmentStatus(appointment.status);
+    document.getElementById('appointment-details-notes').textContent = appointment.notes || 'No notes added.';
+
+    const editButton = document.getElementById('appointment-details-edit');
+    editButton.hidden = !canManageAppointments() || isAppointmentLocked(appointment);
+    editButton.dataset.appointmentId = String(appointment.id);
+    const outcomeActions = document.getElementById('appointment-details-outcomes');
+    const canSetOutcome = canManageAppointments() &&
+        isAppointmentPast(appointment) &&
+        normalizeAppointmentStatus(appointment.status) === 'Needs Review';
+    outcomeActions.hidden = !canSetOutcome;
+    outcomeActions.classList.toggle('hidden', !canSetOutcome);
+    outcomeActions.querySelectorAll('[data-appointment-outcome]').forEach(button => {
+        button.dataset.appointmentId = String(appointment.id);
+        button.disabled = false;
+    });
+    document.getElementById('modal-appointment-details')?.classList.remove('hidden');
+    document.getElementById('appointment-details-close')?.focus();
+}
+
+function editAppointmentFromDetails(button) {
+    const id = button.dataset.appointmentId;
+    closeModal('modal-appointment-details');
+    openEditScheduleModal(id);
+}
+
+async function updateAppointmentOutcome(button) {
+    if (!canManageAppointments()) {
+        showToast('You do not have permission to update appointment outcomes.');
+        return;
+    }
+
+    const id = button.dataset.appointmentId;
+    const outcome = button.dataset.appointmentOutcome;
+    if (!['Completed', 'No-show'].includes(outcome)) {
+        showToast('Choose a valid appointment outcome.');
+        return;
+    }
+
+    const appointment = appData.appointments.find(item => String(item.id) === String(id));
+    if (
+        !appointment ||
+        !isAppointmentPast(appointment) ||
+        normalizeAppointmentStatus(appointment.status) !== 'Needs Review'
+    ) {
+        showToast('This appointment is no longer awaiting an outcome.');
+        return;
+    }
+
+    const buttons = document.querySelectorAll('#appointment-details-outcomes [data-appointment-outcome]');
+    buttons.forEach(item => { item.disabled = true; });
+    try {
+        const { data, error } = await db
+            .from('appointments')
+            .update({ status: outcome })
+            .eq('id', appointment.id)
+            .eq('status', 'Needs Review')
+            .select('id')
+            .maybeSingle();
+
+        if (error) throw error;
+        if (!data) {
+            showToast('Another user already updated this appointment. Refresh and try again.');
+            return;
+        }
+
+        appointment.status = outcome;
+        document.getElementById('appointment-details-status').textContent = normalizeAppointmentStatus(outcome);
+        const outcomeActions = document.getElementById('appointment-details-outcomes');
+        outcomeActions.hidden = true;
+        outcomeActions.classList.add('hidden');
+        renderDashboardMetrics();
+        renderMiniCalendar();
+
+        const activityError = await recordActivity(
+            `${outcome === 'Completed' ? 'Completed' : 'Marked as no-show'} appointment for ${appointment.patient} on ${appointment.date}`,
+            `${appointment.service} with ${appointment.doctor} at ${appointment.time}`
+        );
+        showToast(activityError
+            ? `Appointment outcome saved, but activity logging failed: ${activityError.message}`
+            : `Appointment marked ${outcome === 'Completed' ? 'completed' : 'as a no-show'}.`);
+    } catch (error) {
+        console.error('Could not update appointment outcome:', error);
+        showToast(`Could not update appointment outcome: ${error.message || 'Please try again.'}`);
+    } finally {
+        buttons.forEach(item => { item.disabled = false; });
+    }
 }
 
 function openNewAppointmentModal() {
@@ -1481,10 +1642,25 @@ function openNewAppointmentModal() {
     }
     refreshAppointmentTimeSlots();
     document.getElementById('modal-book-appointment')?.classList.remove('hidden');
+    document.getElementById('book-patient-select')?.focus();
 }
 
 function closeModal(id) {
     document.getElementById(id)?.classList.add('hidden');
+    if (id === 'modal-appointment-details') {
+        lastAppointmentDetailsTrigger?.focus();
+        lastAppointmentDetailsTrigger = null;
+    }
+}
+
+function initializeAppointmentDialogAccessibility() {
+    document.addEventListener('keydown', event => {
+        if (event.key !== 'Escape') return;
+        const openModalElement = document.querySelector(
+            '#modal-appointment-details:not(.hidden), #modal-book-appointment:not(.hidden)'
+        );
+        if (openModalElement) closeModal(openModalElement.id);
+    });
 }
 
 async function handleBookAppointment(e) {
@@ -1496,6 +1672,12 @@ async function handleBookAppointment(e) {
 
     const submitButton = document.getElementById('book-appointment-submit');
     const appointmentId = document.getElementById('book-appointment-id').value;
+    const appointmentBeingEdited = appData.appointments.find(item => String(item.id) === String(appointmentId));
+    if (appointmentId && appointmentBeingEdited && isAppointmentLocked(appointmentBeingEdited)) {
+        showToast('Completed, no-show, or past appointments cannot be changed.');
+        return;
+    }
+
     const patientId = document.getElementById('book-patient-select').value;
     const staffId = document.getElementById('book-doctor-select').value;
     const service = document.getElementById('book-service-type').value;
@@ -1507,6 +1689,10 @@ async function handleBookAppointment(e) {
         showToast('Complete all required appointment details.');
         return;
     }
+    if (date < dateKey(new Date())) {
+        showToast('Appointments cannot be booked or moved to a past date.');
+        return;
+    }
 
     const { start_time, end_time } = parseTimeRange(timeSlot);
     const selectedDoctor = appData.doctors.find(d => String(d.staff_id || d.id) === String(staffId));
@@ -1515,6 +1701,19 @@ async function handleBookAppointment(e) {
     if (submitButton) submitButton.disabled = true;
 
     try {
+        const hasConflict = await hasAppointmentTimeConflict(
+            staffId,
+            date,
+            start_time,
+            end_time,
+            appointmentId
+        );
+        if (hasConflict) {
+            showToast('That doctor already has an appointment during this time. Choose another slot.');
+            document.getElementById('book-time')?.focus();
+            return;
+        }
+
         const payload = {
             patient_id: parseInt(patientId, 10),
             staff_id: parseInt(staffId, 10),
@@ -1591,7 +1790,9 @@ async function handleBookAppointment(e) {
         document.querySelector('#modal-book-appointment form')?.reset();
     } catch (error) {
         console.error('Error saving appointment:', error);
-        showToast(`Failed to save appointment: ${error.message}`);
+        showToast(error.code === '23P01'
+            ? 'That doctor already has an appointment during this time. Choose another slot.'
+            : `Failed to save appointment: ${error.message}`);
     } finally {
         if (submitButton) submitButton.disabled = false;
     }
@@ -1605,6 +1806,10 @@ async function deleteAppointment(id) {
 
     const appointment = appData.appointments.find(item => String(item.id) === String(id));
     if (!appointment) return;
+    if (isAppointmentLocked(appointment)) {
+        showToast('Completed, no-show, or past appointments cannot be deleted.');
+        return;
+    }
 
     if (!window.confirm(`Delete the appointment for ${appointment.patient} on ${appointment.date}? This cannot be undone.`)) return;
 
@@ -1643,8 +1848,13 @@ async function completeAppointment(id) {
     const appointment = appData.appointments.find(item => String(item.id) === String(id));
     if (!appointment) return;
 
-    if (normalizeAppointmentStatus(appointment.status) === 'Completed') {
-        showToast('This appointment is already completed.');
+    const status = normalizeAppointmentStatus(appointment.status);
+    if (
+        isAppointmentLocked(appointment) ||
+        status === 'Cancelled' ||
+        !isAppointmentTimeElapsed(appointment)
+    ) {
+        showToast('Only appointments that have passed their scheduled end time can be completed.');
         return;
     }
 
@@ -1777,22 +1987,20 @@ function getFilteredAppointments() {
 }
 
 function createAppointmentActions(appointment) {
-    if (!canManageAppointments()) return null;
-
     const actions = document.createElement('div');
     actions.className = 'mt-2 flex flex-wrap justify-end gap-1';
-    const edit = document.createElement('button');
-    edit.type = 'button';
-    edit.className = 'rounded-lg border border-slate-200 px-1.5 py-1 text-[10px] font-semibold text-slate-700 hover:bg-slate-50';
-    edit.textContent = 'Edit';
-    edit.addEventListener('click', () => openEditScheduleModal(appointment.id));
-    const remove = document.createElement('button');
-    remove.type = 'button';
-    remove.className = 'rounded-lg border border-rose-200 px-1.5 py-1 text-[10px] font-semibold text-rose-700 hover:bg-rose-50';
-    remove.textContent = 'Delete';
-    remove.addEventListener('click', () => deleteAppointment(appointment.id));
-    actions.append(edit);
-    if (normalizeAppointmentStatus(appointment.status) !== 'Completed') {
+    const details = document.createElement('button');
+    details.type = 'button';
+    details.className = 'rounded-lg border border-slate-200 px-1.5 py-1 text-[10px] font-semibold text-slate-700 hover:bg-slate-50';
+    details.textContent = 'Details';
+    details.addEventListener('click', () => openAppointmentDetails(appointment.id));
+    actions.append(details);
+
+    if (!canManageAppointments()) return actions;
+
+    const locked = isAppointmentLocked(appointment);
+    const status = normalizeAppointmentStatus(appointment.status);
+    if (!locked && status !== 'Cancelled' && isAppointmentTimeElapsed(appointment)) {
         const complete = document.createElement('button');
         complete.type = 'button';
         complete.className = 'rounded-lg border border-emerald-200 px-1.5 py-1 text-[10px] font-semibold text-emerald-700 hover:bg-emerald-50';
@@ -1800,7 +2008,14 @@ function createAppointmentActions(appointment) {
         complete.addEventListener('click', () => completeAppointment(appointment.id));
         actions.append(complete);
     }
-    actions.append(remove);
+    if (!locked) {
+        const remove = document.createElement('button');
+        remove.type = 'button';
+        remove.className = 'rounded-lg border border-rose-200 px-1.5 py-1 text-[10px] font-semibold text-rose-700 hover:bg-rose-50';
+        remove.textContent = 'Delete';
+        remove.addEventListener('click', () => deleteAppointment(appointment.id));
+        actions.append(remove);
+    }
     return actions;
 }
 
@@ -1831,6 +2046,12 @@ function renderBookedAppointments() {
         patient.className = 'mt-1 text-slate-600';
         patient.textContent = `${appointment.patient} · ${appointment.doctor}`;
         summary.append(service, patient);
+        if (normalizeAppointmentStatus(appointment.status) === 'Needs Review') {
+            const outcomeStatus = document.createElement('span');
+            outcomeStatus.className = 'mt-2 inline-flex rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-semibold text-amber-800';
+            outcomeStatus.textContent = 'Needs outcome';
+            summary.append(outcomeStatus);
+        }
         const time = document.createElement('span');
         time.className = 'shrink-0 rounded-lg bg-brand-50 px-2 py-1 font-semibold text-brand-700';
         time.textContent = appointment.time;
@@ -1853,11 +2074,113 @@ function normalizeAppointmentStatus(status) {
     const knownStatuses = {
         scheduled: 'Scheduled',
         completed: 'Completed',
+        done: 'Completed',
+        'no-show': 'No-show',
+        'no show': 'No-show',
+        no_show: 'No-show',
+        noshow: 'No-show',
+        'needs review': 'Needs Review',
+        needs_review: 'Needs Review',
+        'awaiting outcome': 'Needs Review',
         cancelled: 'Cancelled',
         canceled: 'Cancelled',
         rescheduled: 'Rescheduled'
     };
     return knownStatuses[value.toLowerCase()] || value || 'Unspecified';
+}
+
+function isAppointmentPast(appointment, today = dateKey(new Date())) {
+    return Boolean(appointment.date) && appointment.date < today;
+}
+
+function isAppointmentTimeElapsed(appointment, now = new Date()) {
+    const today = dateKey(now);
+    if (isAppointmentPast(appointment, today)) return true;
+    if (!appointment.date || appointment.date !== today) return false;
+
+    const endTime = parseTimeRange(appointment.time || '').end_time;
+    if (!endTime) return false;
+    const appointmentEnd = new Date(`${appointment.date}T${endTime}`);
+    return !Number.isNaN(appointmentEnd.getTime()) && appointmentEnd <= now;
+}
+
+function isAppointmentLocked(appointment, today = dateKey(new Date())) {
+    return ['Completed', 'No-show'].includes(normalizeAppointmentStatus(appointment.status)) ||
+        isAppointmentPast(appointment, today);
+}
+
+async function markPastAppointmentsForReview() {
+    if (!canManageAppointments() || pastAppointmentReviewInProgress) return;
+
+    const closedStatuses = ['Completed', 'Cancelled', 'No-show', 'Needs Review'];
+    const pastAppointments = appData.appointments.filter(appointment =>
+        isAppointmentPast(appointment) &&
+        !closedStatuses.includes(normalizeAppointmentStatus(appointment.status))
+    );
+    if (!pastAppointments.length) return;
+
+    pastAppointmentReviewInProgress = true;
+    try {
+        const appointmentIds = pastAppointments.map(appointment => appointment.id);
+        const { data: updatedAppointments, error } = await db
+            .from('appointments')
+            .update({ status: 'Needs Review' })
+            .in('id', appointmentIds)
+            .lt('appointment_date', dateKey(new Date()))
+            .or('status.is.null,status.not.in.("Completed","completed","Cancelled","cancelled","Canceled","canceled","Done","done","No-show","no-show","No Show","no show","no_show","Needs Review","needs review","Needs_Review","needs_review")')
+            .select('id');
+
+        if (error) throw error;
+
+        const updatedIds = (updatedAppointments || []).map(appointment => String(appointment.id));
+        if (!updatedIds.length) return;
+
+        const pastAppointmentIds = new Set(updatedIds);
+        appData.appointments.forEach(appointment => {
+            if (pastAppointmentIds.has(String(appointment.id))) {
+                appointment.status = 'Needs Review';
+            }
+        });
+        renderDashboardMetrics();
+        renderMiniCalendar();
+
+        const activityError = await recordActivity(
+            'Flagged past appointments for review',
+            `Marked ${updatedIds.length} past appointment${updatedIds.length === 1 ? '' : 's'} as needing an outcome.`
+        );
+        showToast(activityError
+            ? `Past appointments were flagged for review, but activity logging failed: ${activityError.message}`
+            : `${updatedIds.length} past appointment${updatedIds.length === 1 ? '' : 's'} need${updatedIds.length === 1 ? 's' : ''} an outcome.`);
+    } catch (error) {
+        console.error('Could not flag past appointments for review:', error);
+        showToast(`Could not flag past appointments for review: ${error.message || 'Please try again.'}`);
+    } finally {
+        pastAppointmentReviewInProgress = false;
+    }
+}
+
+function initializePastAppointmentReview() {
+    if (!canManageAppointments()) return;
+
+    if (!pastAppointmentReviewListenersInitialized) {
+        document.addEventListener('visibilitychange', () => {
+            if (document.visibilityState === 'visible') {
+                markPastAppointmentsForReview();
+            }
+        });
+        window.addEventListener('focus', markPastAppointmentsForReview);
+        pastAppointmentReviewListenersInitialized = true;
+    }
+
+    if (pastAppointmentReviewTimer !== null) {
+        window.clearTimeout(pastAppointmentReviewTimer);
+    }
+    const now = new Date();
+    const nextMidnight = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1, 0, 0, 1);
+    pastAppointmentReviewTimer = window.setTimeout(async () => {
+        await markPastAppointmentsForReview();
+        initializePastAppointmentReview();
+    }, Math.max(1000, nextMidnight.getTime() - now.getTime()));
 }
 
 function renderMiniCalendar() {
@@ -1983,6 +2306,12 @@ function renderScheduleGrid() {
                 patient.className = 'truncate text-[10px]';
                 patient.textContent = appointment.patient;
                 card.append(service, patient);
+                if (normalizeAppointmentStatus(appointment.status) === 'Needs Review') {
+                    const outcomeStatus = document.createElement('span');
+                    outcomeStatus.className = 'mt-1 inline-flex rounded-full bg-amber-100 px-1.5 py-0.5 text-[9px] font-semibold text-amber-800';
+                    outcomeStatus.textContent = 'Needs outcome';
+                    card.append(outcomeStatus);
+                }
                 const actions = createAppointmentActions(appointment);
                 if (actions) card.append(actions);
                 cell.append(card);
@@ -2027,6 +2356,7 @@ function renderScheduleCalendarHeader() {
 
 function refreshAppointmentTimeSlots(excludeId = '') {
     const timeSelect = document.getElementById('book-time');
+    const timeHelp = document.getElementById('book-time-help');
     const doctorId = document.getElementById('book-doctor-select')?.value || '';
     const date = document.getElementById('book-date')?.value || '';
     if (!timeSelect) return;
@@ -2037,6 +2367,7 @@ function refreshAppointmentTimeSlots(excludeId = '') {
         option.value = '';
         option.textContent = 'Select a doctor and date first';
         timeSelect.append(option);
+        if (timeHelp) timeHelp.textContent = '';
         return;
     }
 
@@ -2048,12 +2379,30 @@ function refreshAppointmentTimeSlots(excludeId = '') {
         '04:00 PM - 05:00 PM'
     ];
 
-    defaultSlots.forEach(slot => {
+    const availableSlots = defaultSlots.filter(slot => !appData.appointments.some(appointment =>
+        String(appointment.staff_id) === String(doctorId) &&
+        appointment.date === date &&
+        String(appointment.id) !== String(excludeId) &&
+        !['Completed', 'Cancelled', 'No-show', 'Needs Review'].includes(normalizeAppointmentStatus(appointment.status)) &&
+        timeRangeOverlaps(slot, appointment.time)
+    ));
+
+    if (!availableSlots.length) {
+        const option = document.createElement('option');
+        option.value = '';
+        option.textContent = 'No available slots';
+        timeSelect.append(option);
+        if (timeHelp) timeHelp.textContent = 'No open times for this doctor on this date. Choose another doctor or date.';
+        return;
+    }
+
+    availableSlots.forEach(slot => {
         const option = document.createElement('option');
         option.value = slot;
         option.textContent = slot;
         timeSelect.append(option);
     });
+    if (timeHelp) timeHelp.textContent = 'Times already booked for this doctor are unavailable.';
 }
 
 function initAppointmentControls() {
@@ -2081,6 +2430,7 @@ function initAppointmentControls() {
 // --- 9. APP INITIALIZATION LISTENER ---
 window.addEventListener('load', function() {
     initializePageNavigation();
+    initializeAppointmentDialogAccessibility();
     renderCurrentUserProfile();
 
     (async function initializeApplicationData() {
