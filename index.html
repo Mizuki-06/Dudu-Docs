@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -42,7 +41,7 @@
             border: 1px solid #f8fafc;
         }
 
-        /* LEFT BLUE PANEL */
+        /* UPDATED LEFT BLUE PANEL */
         .welcome-panel {
             width: 100%;
             padding: 2.5rem;
@@ -50,19 +49,23 @@
             background: linear-gradient(to bottom right, #2563eb, #1d4ed8);
             display: flex;
             flex-direction: column;
-            justify-content: space-between;
+            justify-content: center;
+            align-items: center;
+            text-align: center;
         }
 
         .brand-box {
             display: flex;
+            flex-direction: column;
             align-items: center;
-            gap: 0.75rem;
-            margin-bottom: 3rem;
+            justify-content: center;
+            gap: 1rem;
+            margin-bottom: 0.5rem;
         }
 
         .brand-icon {
-            width: 2.5rem;
-            height: 2.5rem;
+            width: 6.5rem;
+            height: 6.5rem;
             display: flex;
             align-items: center;
             justify-content: center;
@@ -82,22 +85,16 @@
         }
 
         .brand-name {
-            font-size: 1.125rem;
+            font-size: clamp(1.5rem, 3vw, 2rem);
             font-weight: 700;
             letter-spacing: -0.025em;
         }
 
         .welcome-title {
-            font-size: 1.5rem;
-            font-weight: 700;
+            font-size: clamp(1rem, 2vw, 1.25rem);
+            font-weight: 400;
             line-height: 1.35;
-            margin-bottom: 1rem;
-        }
-
-        .welcome-desc {
-            font-size: 0.75rem;
-            line-height: 1.6;
-            color: rgba(219, 234, 254, 0.9);
+            margin-bottom: 0;
         }
 
         /* RIGHT FORM PANEL */
@@ -333,7 +330,7 @@
 
     <div class="login-card">
 
-        <!-- LEFT PANEL -->
+        <!-- UPDATED LEFT PANEL -->
         <section class="welcome-panel">
             <div>
                 <div class="brand-box">
@@ -350,24 +347,15 @@
                 </div>
 
                 <h1 class="welcome-title">
-                    Clinic Management Portal
+                    Clinic Management System
                 </h1>
-
-                <p class="welcome-desc">
-                    Seamless patient relationship management,
-                    appointment scheduling, inquiry resolution,
-                    and healthcare staff analytics in one
-                    unified platform.
-                </p>
             </div>
         </section>
 
         <!-- RIGHT PANEL -->
         <section class="form-panel">
 
-            <!-- ========================= -->
             <!-- LOGIN SECTION -->
-            <!-- ========================= -->
             <div id="loginSection" class="auth-section active">
 
                 <h2 class="form-title">
@@ -422,7 +410,6 @@
                     </div>
 
                     <div class="form-extras">
-
                         <label class="checkbox-label">
                             <input
                                 type="checkbox"
@@ -452,42 +439,55 @@
 
                 <p id="loginMessage" class="message" role="alert"></p>
 
+                <!-- TWO FACTOR AUTHENTICATION -->
                 <div id="mfaChallengePanel" hidden style="margin-top: 1.25rem;">
-                    <h2 class="form-title">Two-factor verification</h2>
+
+                    <h2 class="form-title">
+                        Two-factor verification
+                    </h2>
+
                     <p class="form-subtitle">
                         Enter the six-digit code from your authenticator app.
                     </p>
+
                     <form id="mfaChallengeForm" class="login-form">
                         <div class="input-group">
                             <label for="mfaCode" class="input-label">
                                 Authenticator code
                             </label>
-                            <input id="mfaCode"
-                                   type="text"
-                                   class="text-input"
-                                   inputmode="numeric"
-                                   autocomplete="one-time-code"
-                                   pattern="[0-9]{6}"
-                                   maxlength="6"
-                                   required>
+
+                            <input
+                                id="mfaCode"
+                                type="text"
+                                class="text-input"
+                                inputmode="numeric"
+                                autocomplete="one-time-code"
+                                pattern="[0-9]{6}"
+                                maxlength="6"
+                                required
+                            >
                         </div>
-                        <button type="submit"
-                                id="mfaVerifyButton"
-                                class="submit-btn">
+
+                        <button
+                            type="submit"
+                            id="mfaVerifyButton"
+                            class="submit-btn"
+                        >
                             Verify code
                         </button>
                     </form>
-                    <button type="button"
-                            id="mfaCancelButton"
-                            class="forgot-link mt-3">
+
+                    <button
+                        type="button"
+                        id="mfaCancelButton"
+                        class="forgot-link mt-3"
+                    >
                         Use a different account
                     </button>
                 </div>
             </div>
 
-            <!-- ========================= -->
             <!-- FORGOT PASSWORD SECTION -->
-            <!-- ========================= -->
             <div id="forgotSection" class="auth-section">
 
                 <h2 class="form-title">
@@ -540,9 +540,7 @@
                 </div>
             </div>
 
-            <!-- ========================= -->
             <!-- RESET PASSWORD SECTION -->
-            <!-- ========================= -->
             <div id="resetSection" class="auth-section">
 
                 <h2 class="form-title">
@@ -555,27 +553,36 @@
                 </p>
 
                 <div id="recoveryMfaPanel" hidden>
+
                     <p class="form-subtitle">
                         Verify your identity with the six-digit code from your
                         authenticator app before changing your password.
                     </p>
+
                     <form id="recoveryMfaForm" class="login-form">
+
                         <div class="input-group">
                             <label for="recoveryMfaCode" class="input-label">
                                 Authenticator code
                             </label>
-                            <input id="recoveryMfaCode"
-                                   type="text"
-                                   class="text-input"
-                                   inputmode="numeric"
-                                   autocomplete="one-time-code"
-                                   pattern="[0-9]{6}"
-                                   maxlength="6"
-                                   required>
+
+                            <input
+                                id="recoveryMfaCode"
+                                type="text"
+                                class="text-input"
+                                inputmode="numeric"
+                                autocomplete="one-time-code"
+                                pattern="[0-9]{6}"
+                                maxlength="6"
+                                required
+                            >
                         </div>
-                        <button type="submit"
-                                id="recoveryMfaVerifyButton"
-                                class="submit-btn">
+
+                        <button
+                            type="submit"
+                            id="recoveryMfaVerifyButton"
+                            class="submit-btn"
+                        >
                             Verify code
                         </button>
                     </form>
@@ -664,7 +671,7 @@
         </section>
     </div>
 
-    <!-- SUPABASE -->
+    <!-- SUPABASE CONNECTION -->
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="supabaseClient.js"></script>
 
@@ -685,9 +692,11 @@
         const mfaChallengePanel = document.getElementById("mfaChallengePanel");
         const mfaChallengeForm = document.getElementById("mfaChallengeForm");
         const mfaCode = document.getElementById("mfaCode");
+
         const recoveryMfaPanel = document.getElementById("recoveryMfaPanel");
         const recoveryMfaForm = document.getElementById("recoveryMfaForm");
         const recoveryMfaCode = document.getElementById("recoveryMfaCode");
+
         const forgotForm = document.getElementById("forgotForm");
         const resetForm = document.getElementById("resetForm");
 
@@ -695,6 +704,7 @@
         const mfaVerifyButton = document.getElementById("mfaVerifyButton");
         const recoveryMfaVerifyButton =
             document.getElementById("recoveryMfaVerifyButton");
+
         const forgotButton = document.getElementById("forgotButton");
         const resetButton = document.getElementById("resetButton");
 
@@ -706,8 +716,6 @@
         const newPassword = document.getElementById("newPassword");
         const confirmPassword = document.getElementById("confirmPassword");
 
-        // Recovery mode is only enabled after Supabase
-        // establishes a valid password recovery session.
         let recoveryVerified = false;
         let recoveryInProgress = false;
         let recoveryMfaFactorId = null;
@@ -743,14 +751,18 @@
             recoveryVerified = false;
             recoveryInProgress = false;
             recoveryMfaFactorId = null;
+
             resetButton.disabled = true;
             resetForm.reset();
             resetForm.hidden = false;
+
             recoveryMfaPanel.hidden = true;
             recoveryMfaForm.reset();
+
             loginForm.hidden = false;
             mfaChallengePanel.hidden = true;
             mfaChallengeForm.reset();
+
             pendingMfaUser = null;
             pendingMfaFactorId = null;
             pendingMfaEmail = "";
@@ -799,6 +811,7 @@
         // =====================================
 
         async function completeLogin(user, email, rememberMe) {
+
             const { data: staff, error: staffError } = await db
                 .from("staff")
                 .select("staff_id, full_name, role, status")
@@ -817,6 +830,7 @@
             }
 
             const status = String(staff.status || "").trim().toLowerCase();
+
             if (status !== "active") {
                 throw new Error(
                     "Your clinic account is inactive. Contact the administrator."
@@ -824,7 +838,9 @@
             }
 
             const role = String(staff.role || "").trim().toLowerCase();
+
             const allowedRoles = ["admin", "clinic_staff", "doctor"];
+
             if (!allowedRoles.includes(role)) {
                 throw new Error(
                     "This account is not authorized for the clinic portal."
@@ -832,12 +848,16 @@
             }
 
             const fullName = String(staff.full_name || "").trim() || email;
+
             const metadata = user.user_metadata || {};
+
             const avatarCandidate =
                 metadata.avatar_url || metadata.avatarUrl || metadata.picture;
+
             const avatarUrl = typeof avatarCandidate === "string"
                 ? avatarCandidate
                 : "";
+
             const profile = {
                 id: user.id,
                 authUserId: user.id,
@@ -863,11 +883,20 @@
             window.location.href = "dashboard.html";
         }
 
+        // =====================================
+        // TWO FACTOR AUTHENTICATION
+        // =====================================
+
         async function showMfaChallenge(user, email, rememberMe) {
+
             const { data, error } = await db.auth.mfa.listFactors();
+
             if (error) throw error;
 
-            const factor = (data.totp || []).find(item => item.status === "verified");
+            const factor = (data.totp || []).find(
+                item => item.status === "verified"
+            );
+
             if (!factor) {
                 throw new Error(
                     "Your account requires a verification method this sign-in page does not support. Contact an administrator."
@@ -878,38 +907,47 @@
             pendingMfaFactorId = factor.id;
             pendingMfaEmail = email;
             pendingMfaRememberMe = rememberMe;
+
             loginForm.hidden = true;
             mfaChallengePanel.hidden = false;
+
             mfaCode.value = "";
             mfaCode.focus();
         }
 
         async function handleLogin(event) {
+
             event.preventDefault();
 
             const email = emailInput.value.trim();
             const password = passwordInput.value;
             const rememberMe = rememberCheckbox.checked;
+
             let authenticatedUserId = null;
 
             loginButton.disabled = true;
             loginButton.textContent = "Signing in...";
+
             clearMessage(loginMessage);
 
             try {
+
                 const { data, error } = await db.auth.signInWithPassword({
                     email,
                     password
                 });
 
                 if (error) throw error;
+
                 if (!data.user) {
                     throw new Error("Sign in succeeded without a user account.");
                 }
+
                 authenticatedUserId = data.user.id;
 
                 const { data: assurance, error: assuranceError } =
                     await db.auth.mfa.getAuthenticatorAssuranceLevel();
+
                 if (assuranceError) throw assuranceError;
 
                 if (
@@ -921,18 +959,24 @@
                 }
 
                 await completeLogin(data.user, email, rememberMe);
+
             } catch (error) {
+
                 if (authenticatedUserId) {
                     try {
+
                         const { error: signOutError } =
                             await db.auth.signOut({ scope: "local" });
+
                         if (signOutError) throw signOutError;
+
                     } catch (signOutError) {
                         console.error(
                             "Could not end rejected sign-in session:",
                             signOutError
                         );
                     }
+
                     localStorage.removeItem("babydududocs_current_user");
                 }
 
@@ -941,6 +985,7 @@
                     error.message || "Sign in failed. Please try again.",
                     "error"
                 );
+
             } finally {
                 loginButton.disabled = false;
                 loginButton.textContent = "Sign In";
@@ -948,19 +993,25 @@
         }
 
         async function handleMfaVerification(event) {
+
             event.preventDefault();
+
             if (!pendingMfaFactorId || !pendingMfaUser) return;
 
             mfaVerifyButton.disabled = true;
             mfaVerifyButton.textContent = "Verifying...";
+
             clearMessage(loginMessage);
+
             let verified = false;
 
             try {
+
                 const { data: challenge, error: challengeError } =
                     await db.auth.mfa.challenge({
                         factorId: pendingMfaFactorId
                     });
+
                 if (challengeError) throw challengeError;
 
                 const { error: verifyError } = await db.auth.mfa.verify({
@@ -968,7 +1019,9 @@
                     challengeId: challenge.id,
                     code: mfaCode.value.trim()
                 });
+
                 if (verifyError) throw verifyError;
+
                 verified = true;
 
                 await completeLogin(
@@ -976,21 +1029,29 @@
                     pendingMfaEmail,
                     pendingMfaRememberMe
                 );
+
             } catch (error) {
+
                 if (verified) {
                     try {
+
                         const { error: signOutError } =
                             await db.auth.signOut({ scope: "local" });
+
                         if (signOutError) throw signOutError;
+
                     } catch (signOutError) {
                         console.error(
                             "Could not end the rejected MFA session:",
                             signOutError
                         );
                     }
+
                     localStorage.removeItem("babydududocs_current_user");
+
                     pendingMfaUser = null;
                     pendingMfaFactorId = null;
+
                     mfaChallengePanel.hidden = true;
                     loginForm.hidden = false;
                 }
@@ -1000,6 +1061,7 @@
                     error.message || "The code could not be verified. Try again.",
                     "error"
                 );
+
             } finally {
                 mfaVerifyButton.disabled = false;
                 mfaVerifyButton.textContent = "Verify code";
@@ -1007,13 +1069,19 @@
         }
 
         async function cancelMfaLogin() {
+
             try {
+
                 const { error } = await db.auth.signOut({ scope: "local" });
+
                 if (error) throw error;
 
                 localStorage.removeItem("babydududocs_current_user");
+
                 showLogin();
+
             } catch (error) {
+
                 showMessage(
                     loginMessage,
                     error.message || "Could not end this sign-in attempt.",
@@ -1023,9 +1091,13 @@
         }
 
         async function initializeRequiredMfaLogin() {
+
             try {
+
                 const { data, error } = await db.auth.getUser();
+
                 if (error) throw error;
+
                 if (!data.user) {
                     throw new Error(
                         "Your session could not be verified. Sign in again."
@@ -1034,18 +1106,30 @@
 
                 const { data: assurance, error: assuranceError } =
                     await db.auth.mfa.getAuthenticatorAssuranceLevel();
+
                 if (assuranceError) throw assuranceError;
 
                 if (
                     assurance.currentLevel === "aal2" ||
                     assurance.nextLevel !== "aal2"
                 ) {
-                    await completeLogin(data.user, data.user.email || "", null);
+                    await completeLogin(
+                        data.user,
+                        data.user.email || "",
+                        null
+                    );
+
                     return;
                 }
 
-                await showMfaChallenge(data.user, data.user.email || "", null);
+                await showMfaChallenge(
+                    data.user,
+                    data.user.email || "",
+                    null
+                );
+
             } catch (challengeError) {
+
                 showMessage(
                     loginMessage,
                     challengeError.message || "Could not start MFA verification.",
@@ -1055,7 +1139,12 @@
         }
 
         loginForm.addEventListener("submit", handleLogin);
-        mfaChallengeForm.addEventListener("submit", handleMfaVerification);
+
+        mfaChallengeForm.addEventListener(
+            "submit",
+            handleMfaVerification
+        );
+
         document.getElementById("mfaCancelButton")
             .addEventListener("click", cancelMfaLogin);
 
@@ -1066,10 +1155,13 @@
         document.getElementById("forgotLink").addEventListener(
             "click",
             function (event) {
+
                 event.preventDefault();
 
                 forgotEmail.value = emailInput.value.trim();
+
                 clearMessage(forgotMessage);
+
                 showSection(forgotSection);
             }
         );
@@ -1079,6 +1171,7 @@
         // =====================================
 
         forgotForm.addEventListener("submit", async function (event) {
+
             event.preventDefault();
 
             const email = forgotEmail.value.trim();
@@ -1089,12 +1182,11 @@
             clearMessage(forgotMessage);
 
             try {
+
                 if (typeof db === "undefined" || !db.auth) {
                     throw new Error("Supabase client is not initialized.");
                 }
 
-                // Redirect back to the login index.
-                // This supports GitHub Pages repository subfolders.
                 const folderPath = window.location.pathname.substring(
                     0,
                     window.location.pathname.lastIndexOf("/") + 1
@@ -1121,12 +1213,15 @@
                 );
 
             } catch (error) {
+
                 showMessage(
                     forgotMessage,
                     error.message || "Unable to send reset email.",
                     "error"
                 );
+
             } finally {
+
                 forgotButton.disabled = false;
                 forgotButton.textContent = "Send Reset Link";
             }
@@ -1137,6 +1232,7 @@
         // =====================================
 
         function hasRecoveryParameters() {
+
             const hash = new URLSearchParams(
                 window.location.hash.substring(1)
             );
@@ -1156,8 +1252,10 @@
         }
 
         function openResetSection() {
+
             recoveryInProgress = true;
             recoveryVerified = false;
+
             resetButton.disabled = true;
             resetButton.textContent = "Verifying Reset Link...";
 
@@ -1171,6 +1269,7 @@
         }
 
         function clearRecoveryParameters() {
+
             window.history.replaceState(
                 {},
                 document.title,
@@ -1179,16 +1278,23 @@
         }
 
         async function enablePasswordReset() {
+
             if (recoveryVerified || recoveryMfaFactorId) return;
+
             if (recoverySetupPromise) return recoverySetupPromise;
 
             recoverySetupPromise = (async () => {
+
                 recoveryInProgress = true;
+
                 resetForm.hidden = true;
                 recoveryMfaPanel.hidden = true;
+
                 resetButton.disabled = true;
                 resetButton.textContent = "Verifying Reset Link...";
+
                 showSection(resetSection);
+
                 showMessage(
                     resetMessage,
                     "Verifying your sign-in security level...",
@@ -1196,29 +1302,37 @@
                 );
 
                 try {
+
                     const { data: assurance, error: assuranceError } =
                         await db.auth.mfa.getAuthenticatorAssuranceLevel();
+
                     if (assuranceError) throw assuranceError;
 
                     if (
                         assurance.currentLevel === "aal2" ||
                         assurance.nextLevel !== "aal2"
                     ) {
+
                         recoveryVerified = true;
+
                         resetForm.hidden = false;
                         resetButton.disabled = false;
                         resetButton.textContent = "Update Password";
+
                         clearMessage(resetMessage);
                         clearRecoveryParameters();
+
                         return;
                     }
 
                     const { data, error } = await db.auth.mfa.listFactors();
+
                     if (error) throw error;
 
                     const factor = (data.totp || []).find(
                         item => item.status === "verified"
                     );
+
                     if (!factor) {
                         throw new Error(
                             "An authenticator app is required to update this password. Contact an administrator."
@@ -1226,40 +1340,53 @@
                     }
 
                     recoveryMfaFactorId = factor.id;
+
                     recoveryMfaPanel.hidden = false;
                     recoveryMfaCode.value = "";
+
                     showMessage(
                         resetMessage,
                         "A second verification step is required to update your password.",
                         "info"
                     );
+
                     recoveryMfaCode.focus();
+
                 } catch (error) {
+
                     showRecoveryError(
                         error.message || "Could not verify your sign-in security level."
                     );
                 }
+
             })();
 
             try {
+
                 await recoverySetupPromise;
+
             } finally {
+
                 recoverySetupPromise = null;
             }
         }
 
         async function handleRecoveryMfaVerification(event) {
+
             event.preventDefault();
+
             if (!recoveryMfaFactorId) return;
 
             recoveryMfaVerifyButton.disabled = true;
             recoveryMfaVerifyButton.textContent = "Verifying...";
 
             try {
+
                 const { data: challenge, error: challengeError } =
                     await db.auth.mfa.challenge({
                         factorId: recoveryMfaFactorId
                     });
+
                 if (challengeError) throw challengeError;
 
                 const { error: verifyError } = await db.auth.mfa.verify({
@@ -1267,11 +1394,14 @@
                     challengeId: challenge.id,
                     code: recoveryMfaCode.value.trim()
                 });
+
                 if (verifyError) throw verifyError;
 
                 const { data: assurance, error: assuranceError } =
                     await db.auth.mfa.getAuthenticatorAssuranceLevel();
+
                 if (assuranceError) throw assuranceError;
+
                 if (assurance.currentLevel !== "aal2") {
                     throw new Error(
                         "Your session could not be upgraded. Please try the latest authenticator code."
@@ -1280,33 +1410,43 @@
 
                 recoveryMfaFactorId = null;
                 recoveryVerified = true;
+
                 recoveryMfaPanel.hidden = true;
                 recoveryMfaForm.reset();
+
                 resetForm.hidden = false;
                 resetButton.disabled = false;
                 resetButton.textContent = "Update Password";
+
                 clearMessage(resetMessage);
                 clearRecoveryParameters();
+
                 newPassword.focus();
+
             } catch (error) {
+
                 showMessage(
                     resetMessage,
                     error.message || "The code could not be verified. Try again.",
                     "error"
                 );
+
             } finally {
+
                 recoveryMfaVerifyButton.disabled = false;
                 recoveryMfaVerifyButton.textContent = "Verify code";
             }
         }
 
         function showRecoveryError(message) {
+
             recoveryVerified = false;
             recoveryInProgress = true;
             recoveryMfaFactorId = null;
 
             resetButton.disabled = true;
             resetButton.textContent = "Update Password";
+
             resetForm.hidden = true;
             recoveryMfaPanel.hidden = true;
 
@@ -1320,10 +1460,10 @@
             );
         }
 
-        // Supabase emits PASSWORD_RECOVERY after a recovery link
-        // is processed and the recovery session is established.
         db.auth.onAuthStateChange((event, session) => {
+
             if (event === "PASSWORD_RECOVERY" && session) {
+
                 void enablePasswordReset();
             }
         });
@@ -1338,6 +1478,7 @@
         // =====================================
 
         async function initializeRecovery() {
+
             const hash = new URLSearchParams(
                 window.location.hash.substring(1)
             );
@@ -1351,46 +1492,56 @@
                 query.get("error_description");
 
             if (errorDescription) {
+
                 showRecoveryError(
                     "Password reset failed: " + errorDescription
                 );
+
                 return;
             }
 
-            // Supports token_hash-based Supabase email templates.
+            // TOKEN HASH BASED RECOVERY
+
             const tokenHash = query.get("token_hash");
+
             const recoveryType =
                 query.get("type") || hash.get("type");
 
             if (tokenHash && recoveryType === "recovery") {
+
                 openResetSection();
 
                 try {
+
                     const { data, error } = await db.auth.verifyOtp({
                         token_hash: tokenHash,
                         type: "recovery"
                     });
 
                     if (error) throw error;
+
                     if (!data.session) {
                         throw new Error("No recovery session was returned.");
                     }
 
                     enablePasswordReset();
+
                 } catch (error) {
+
                     showRecoveryError(error.message);
                 }
 
                 return;
             }
 
-            // Supports Supabase PKCE recovery links.
-            // The auth client may already have processed the code
-            // when this function runs.
+            // PKCE RECOVERY LINKS
+
             if (query.has("code")) {
+
                 openResetSection();
 
                 try {
+
                     const { data, error } = await db.auth.getSession();
 
                     if (error) throw error;
@@ -1402,18 +1553,23 @@
                     }
 
                     enablePasswordReset();
+
                 } catch (error) {
+
                     showRecoveryError(error.message);
                 }
 
                 return;
             }
 
-            // Supports standard Supabase recovery links.
+            // STANDARD SUPABASE RECOVERY LINKS
+
             if (recoveryType === "recovery") {
+
                 openResetSection();
 
                 try {
+
                     const { data, error } = await db.auth.getSession();
 
                     if (error) throw error;
@@ -1425,7 +1581,9 @@
                     }
 
                     enablePasswordReset();
+
                 } catch (error) {
+
                     showRecoveryError(error.message);
                 }
             }
@@ -1436,12 +1594,15 @@
         // =====================================
 
         resetForm.addEventListener("submit", async function (event) {
+
             event.preventDefault();
 
             if (!recoveryVerified) {
+
                 showRecoveryError(
                     "Please open a valid password reset link from your email."
                 );
+
                 return;
             }
 
@@ -1449,20 +1610,24 @@
             const confirm = confirmPassword.value;
 
             if (password.length < 8) {
+
                 showMessage(
                     resetMessage,
                     "Password must contain at least 8 characters.",
                     "error"
                 );
+
                 return;
             }
 
             if (password !== confirm) {
+
                 showMessage(
                     resetMessage,
-                    "Passwords do not match. Please try again.",
+                    "Passwords do not match.",
                     "error"
                 );
+
                 return;
             }
 
@@ -1472,6 +1637,7 @@
             clearMessage(resetMessage);
 
             try {
+
                 const { error } = await db.auth.updateUser({
                     password: password
                 });
@@ -1479,9 +1645,9 @@
                 if (error) throw error;
 
                 recoveryVerified = false;
+
                 resetForm.reset();
 
-                // Sign out of the temporary recovery session.
                 await db.auth.signOut();
 
                 showSection(loginSection);
@@ -1496,6 +1662,7 @@
                 );
 
             } catch (error) {
+
                 showMessage(
                     resetMessage,
                     error.message || "Unable to update password.",
@@ -1503,7 +1670,9 @@
                 );
 
                 resetButton.disabled = false;
+
             } finally {
+
                 resetButton.textContent = "Update Password";
             }
         });
@@ -1513,14 +1682,19 @@
         // =====================================
 
         document.querySelectorAll("[data-back-login]").forEach(link => {
+
             link.addEventListener("click", async function (event) {
+
                 event.preventDefault();
 
-                // End a recovery session when leaving reset mode.
                 if (recoveryInProgress) {
+
                     try {
+
                         await db.auth.signOut();
+
                     } catch (error) {
+
                         console.error("Sign out failed:", error);
                     }
                 }
@@ -1542,11 +1716,13 @@
         const loginError = new URLSearchParams(
             window.location.search
         ).get("error");
+
         const mfaRequired = new URLSearchParams(
             window.location.search
         ).get("mfa") === "required";
 
         if (loginError === "unauthorized") {
+
             showMessage(
                 loginMessage,
                 "Sign in with an authorized clinic staff account " +
@@ -1556,8 +1732,10 @@
         }
 
         if (mfaRequired && !hasRecoveryParameters()) {
+
             loginForm.hidden = true;
             mfaChallengePanel.hidden = false;
+
             initializeRequiredMfaLogin();
         }
 
@@ -1566,9 +1744,12 @@
         // =====================================
 
         if (hasRecoveryParameters()) {
+
             initializeRecovery();
         }
+
     </script>
 
 </body>
 </html>
+

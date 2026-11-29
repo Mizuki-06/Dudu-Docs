@@ -6,6 +6,7 @@
     <title>Settings | Baby Dudu Docs</title>
 
     <script src="https://cdn.tailwindcss.com"></script>
+
     <script>
         tailwind.config = {
             theme: {
@@ -32,7 +33,9 @@
 
     <link rel="stylesheet"
           href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap">
+
     <script src="https://unpkg.com/lucide@latest"></script>
+
     <link rel="stylesheet" href="style.css">
 </head>
 
@@ -45,6 +48,7 @@
         <div class="flex items-center gap-3 cursor-pointer"
              onclick="switchTab('dashboard')"
              data-page-link="dashboard">
+
             <img src="./images/babydududocslogo.jpg"
                  alt="Baby Dudu Docs clinic logo"
                  class="w-12 h-12 rounded-full object-cover border border-slate-200 bg-white">
@@ -55,39 +59,52 @@
         </div>
 
         <nav class="hidden md:flex items-center bg-slate-100/80 p-1.5 rounded-full border border-slate-200/60 gap-1">
-            <button onclick="switchTab('dashboard')" data-page-link="dashboard" data-nav-item="dashboard"
+
+            <button onclick="switchTab('dashboard')"
+                    data-page-link="dashboard"
+                    data-nav-item="dashboard"
                     class="tab-pill px-5 py-2 rounded-full text-sm font-medium text-slate-600 hover:text-slate-900">
                 Dashboard
             </button>
 
-            <button onclick="switchTab('patients')" data-page-link="patients" data-nav-item="patients"
+            <button onclick="switchTab('patients')"
+                    data-page-link="patients"
+                    data-nav-item="patients"
                     class="tab-pill px-5 py-2 rounded-full text-sm font-medium text-slate-600 hover:text-slate-900">
                 Patient
             </button>
 
-            <button onclick="switchTab('appointments')" data-page-link="appointments" data-nav-item="appointments"
+            <button onclick="switchTab('appointments')"
+                    data-page-link="appointments"
+                    data-nav-item="appointments"
                     class="tab-pill px-5 py-2 rounded-full text-sm font-medium text-slate-600 hover:text-slate-900">
                 Appointment
             </button>
 
-            <button onclick="switchTab('reports')" data-page-link="reports" data-nav-item="reports"
+            <button onclick="switchTab('reports')"
+                    data-page-link="reports"
+                    data-nav-item="reports"
                     class="tab-pill px-5 py-2 rounded-full text-sm font-medium text-slate-600 hover:text-slate-900">
                 Report
             </button>
 
-            <button onclick="switchTab('inquiries')" data-page-link="inquiries" data-nav-item="inquiries"
+            <button onclick="switchTab('inquiries')"
+                    data-page-link="inquiries"
+                    data-nav-item="inquiries"
                     class="tab-pill px-5 py-2 rounded-full text-sm font-medium text-slate-600 hover:text-slate-900 relative">
                 Inquiries
             </button>
 
-            <button onclick="switchTab('staff')" data-page-link="staff" data-nav-item="staff"
+            <button onclick="switchTab('staff')"
+                    data-page-link="staff"
+                    data-nav-item="staff"
                     class="tab-pill px-5 py-2 rounded-full text-sm font-medium text-slate-600 hover:text-slate-900">
                 Staff
             </button>
+
         </nav>
 
         <div class="flex items-center gap-3">
-            
 
             <button id="settings-nav-button"
                     onclick="switchTab('settings')"
@@ -96,6 +113,7 @@
                     aria-label="System Settings"
                     title="System Settings"
                     class="w-10 h-10 rounded-full border border-slate-200 flex items-center justify-center text-slate-600 hover:bg-slate-100 transition">
+
                 <i data-lucide="settings" class="w-4 h-4"></i>
             </button>
 
@@ -106,68 +124,127 @@
                     aria-label="My Profile"
                     title="My Profile"
                     class="flex items-center gap-2 pl-2 border-l border-slate-200 text-left">
+
                 <div id="settings-header-avatar"
                      class="w-9 h-9 rounded-full bg-brand-100 text-brand-700 flex items-center justify-center font-semibold overflow-hidden">
                     SJ
                 </div>
 
                 <div class="hidden sm:block text-left text-xs">
+
                     <p class="font-semibold text-slate-800"
                        id="settings-header-name">
                         Dr. Sarah Jenkins
                     </p>
-                    <p class="text-slate-500" id="settings-header-role">Clinic Staff</p>
+
+                    <p class="text-slate-500"
+                       id="settings-header-role">
+                        Clinic Staff
+                    </p>
+
                 </div>
             </button>
+
             <button type="button"
                     onclick="settingsLogout()"
                     aria-label="Logout"
                     title="Logout"
                     class="w-10 h-10 rounded-full border border-slate-200 flex items-center justify-center text-slate-600 hover:bg-slate-100 transition">
+
                 <i data-lucide="log-out" class="w-4 h-4"></i>
             </button>
+
         </div>
     </header>
 
     <!-- MOBILE NAVIGATION -->
     <div class="mobile-navigation md:hidden bg-white border-b border-slate-200 px-4 py-2 flex items-center justify-around text-xs font-medium overflow-x-auto">
-        <button onclick="switchTab('dashboard')" data-page-link="dashboard" data-nav-item="dashboard"
-                class="py-1 px-3 text-slate-600">Dashboard</button>
-        <button onclick="switchTab('patients')" data-page-link="patients" data-nav-item="patients"
-                class="py-1 px-3 text-slate-600">Patient</button>
-        <button onclick="switchTab('appointments')" data-page-link="appointments" data-nav-item="appointments"
-                class="py-1 px-3 text-slate-600">Appointment</button>
-        <button onclick="switchTab('reports')" data-page-link="reports" data-nav-item="reports"
-                class="py-1 px-3 text-slate-600">Report</button>
-        <button onclick="switchTab('inquiries')" data-page-link="inquiries" data-nav-item="inquiries"
-                class="py-1 px-3 text-slate-600">Inquiries</button>
-        <button onclick="switchTab('staff')" data-page-link="staff" data-nav-item="staff"
-                class="py-1 px-3 text-slate-600">Staff</button>
-        <button onclick="switchTab('settings')" data-page-link="settings"
+
+        <button onclick="switchTab('dashboard')"
+                data-page-link="dashboard"
+                data-nav-item="dashboard"
+                class="py-1 px-3 text-slate-600">
+            Dashboard
+        </button>
+
+        <button onclick="switchTab('patients')"
+                data-page-link="patients"
+                data-nav-item="patients"
+                class="py-1 px-3 text-slate-600">
+            Patient
+        </button>
+
+        <button onclick="switchTab('appointments')"
+                data-page-link="appointments"
+                data-nav-item="appointments"
+                class="py-1 px-3 text-slate-600">
+            Appointment
+        </button>
+
+        <button onclick="switchTab('reports')"
+                data-page-link="reports"
+                data-nav-item="reports"
+                class="py-1 px-3 text-slate-600">
+            Report
+        </button>
+
+        <button onclick="switchTab('inquiries')"
+                data-page-link="inquiries"
+                data-nav-item="inquiries"
+                class="py-1 px-3 text-slate-600">
+            Inquiries
+        </button>
+
+        <button onclick="switchTab('staff')"
+                data-page-link="staff"
+                data-nav-item="staff"
+                class="py-1 px-3 text-slate-600">
+            Staff
+        </button>
+
+        <button onclick="switchTab('settings')"
+                data-page-link="settings"
                 data-nav-item="system-settings"
-                class="py-1 px-3 text-slate-600">System Settings</button>
-        <button onclick="switchTab('settings')" data-page-link="settings"
+                class="py-1 px-3 text-slate-600">
+            System Settings
+        </button>
+
+        <button onclick="switchTab('settings')"
+                data-page-link="settings"
                 data-nav-item="my-profile"
-                class="py-1 px-3 text-slate-600">My Profile</button>
-        <button type="button" onclick="settingsLogout()"
-                class="py-1 px-3 text-slate-600 whitespace-nowrap">Logout</button>
+                class="py-1 px-3 text-slate-600">
+            My Profile
+        </button>
+
+        <button type="button"
+                onclick="settingsLogout()"
+                class="py-1 px-3 text-slate-600 whitespace-nowrap">
+            Logout
+        </button>
+
     </div>
 
     <!-- MAIN CONTENT -->
     <main class="flex-1 max-w-7xl w-full mx-auto p-4 sm:p-6 lg:p-8 space-y-6">
 
-        <section id="section-settings" class="space-y-6 max-w-5xl mx-auto">
+        <section id="section-settings"
+                 class="space-y-6 max-w-5xl mx-auto">
 
             <!-- PAGE TITLE AND BUTTONS -->
             <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+
                 <div>
-                    <h1 class="text-2xl font-bold text-slate-900">Settings</h1>
+                    <h1 class="text-2xl font-bold text-slate-900">
+                        Settings
+                    </h1>
+
                     <p class="text-slate-500 text-sm">
-                        Manage your account, security and workspace preferences.
+                        Manage your account and security.
                     </p>
                 </div>
 
                 <div class="flex gap-2">
+
                     <button type="button"
                             id="settings-cancel-button"
                             onclick="settingsCancelChanges()"
@@ -182,6 +259,7 @@
                             class="px-4 py-2 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-sm font-semibold">
                         Save changes
                     </button>
+
                 </div>
             </div>
 
@@ -189,32 +267,48 @@
 
                 <!-- STAFF PROFILE MANAGEMENT -->
                 <div class="settings-card">
+
                     <div class="settings-heading">
+
                         <span class="settings-icon">
                             <i data-lucide="users-round"></i>
                         </span>
+
                         <div>
                             <h2>Staff profiles</h2>
-                            <p>Only administrators can change staff profile details.</p>
+                            <p>
+                                Only administrators can change staff profile details.
+                            </p>
                         </div>
+
                     </div>
 
                     <label class="settings-label block mt-4">
                         Select profile
-                        <select id="settings-profile-select" class="settings-input" disabled>
-                            <option value="">Loading profiles...</option>
+
+                        <select id="settings-profile-select"
+                                class="settings-input"
+                                disabled>
+
+                            <option value="">
+                                Loading profiles...
+                            </option>
+
                         </select>
                     </label>
 
                     <p id="settings-profile-error"
                        class="hidden mt-3 rounded-xl border border-rose-200 bg-rose-50 p-3 text-sm text-rose-700"
-                       role="alert"></p>
+                       role="alert">
+                    </p>
 
                     <div id="settings-profile-fields"
                          class="grid grid-cols-1 sm:grid-cols-2 gap-3 mt-4"
                          hidden>
+
                         <label class="settings-label">
                             Full name
+
                             <input id="settings-name"
                                    required
                                    autocomplete="name"
@@ -223,6 +317,7 @@
 
                         <label class="settings-label">
                             Email address
+
                             <input id="settings-email"
                                    type="email"
                                    required
@@ -232,59 +327,102 @@
 
                         <label class="settings-label">
                             Role
-                            <select id="settings-role" class="settings-input">
-                                <option value="admin">Admin</option>
-                                <option value="clinic_staff">Clinic Staff</option>
-                                <option value="doctor">Doctor</option>
+
+                            <select id="settings-role"
+                                    class="settings-input">
+
+                                <option value="admin">
+                                    Admin
+                                </option>
+
+                                <option value="clinic_staff">
+                                    Clinic Staff
+                                </option>
+
+                                <option value="doctor">
+                                    Doctor
+                                </option>
+
                             </select>
                         </label>
 
                         <label class="settings-label">
                             Specialization
+
                             <input id="settings-specialization"
                                    class="settings-input">
                         </label>
 
                         <label class="settings-label">
                             Status
-                            <select id="settings-status" class="settings-input">
-                                <option value="active">Active</option>
-                                <option value="inactive">Inactive</option>
+
+                            <select id="settings-status"
+                                    class="settings-input">
+
+                                <option value="active">
+                                    Active
+                                </option>
+
+                                <option value="inactive">
+                                    Inactive
+                                </option>
+
                             </select>
                         </label>
+
                     </div>
 
-                    <p id="settings-profile-link-note" class="settings-note mt-3"></p>
+                    <p id="settings-profile-link-note"
+                       class="settings-note mt-3">
+                    </p>
+
                 </div>
 
                 <!-- SECURITY -->
                 <div class="settings-card">
+
                     <div class="settings-heading">
+
                         <span class="settings-icon">
                             <i data-lucide="shield-check"></i>
                         </span>
+
                         <div>
                             <h2>Security</h2>
-                            <p>Keep your account and patient data protected.</p>
+
+                            <p>
+                                Keep your account and patient data protected.
+                            </p>
                         </div>
+
                     </div>
 
+                    <!-- CHANGE PASSWORD -->
                     <div class="py-4">
-                        <p class="text-sm font-medium">Password</p>
-                        <p class="settings-note">Manage your account password.</p>
+
+                        <p class="text-sm font-medium">
+                            Password
+                        </p>
+
+                        <p class="settings-note">
+                            Manage your account password.
+                        </p>
 
                         <button type="button"
                                 id="settings-change-password-button"
                                 onclick="settingsChangePassword()"
                                 class="mt-3 px-3 py-2 rounded-xl border text-sm hover:bg-slate-50">
+
                             Change password
                         </button>
 
                         <form id="settings-password-form"
                               class="hidden mt-4 space-y-3"
                               onsubmit="settingsSubmitPasswordChange(event)">
+
                             <label class="settings-label block">
                                 New password
+
                                 <input id="settings-new-password"
                                        type="password"
                                        autocomplete="new-password"
@@ -295,6 +433,7 @@
 
                             <label class="settings-label block">
                                 Confirm new password
+
                                 <input id="settings-confirm-password"
                                        type="password"
                                        autocomplete="new-password"
@@ -305,57 +444,84 @@
 
                             <p id="settings-password-error"
                                class="hidden rounded-xl border border-rose-200 bg-rose-50 p-3 text-sm text-rose-700"
-                               role="alert"></p>
+                               role="alert">
+                            </p>
 
                             <div class="flex gap-2">
+
                                 <button type="submit"
                                         id="settings-password-submit"
                                         class="px-3 py-2 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-sm font-semibold">
+
                                     Update password
                                 </button>
+
                                 <button type="button"
                                         id="settings-password-cancel"
                                         onclick="settingsCancelPasswordChange()"
                                         class="px-3 py-2 rounded-xl border text-sm hover:bg-slate-50">
+
                                     Cancel
                                 </button>
+
                             </div>
                         </form>
+
                     </div>
 
+                    <!-- TWO FACTOR AUTHENTICATION -->
                     <label class="settings-toggle">
+
                         <span>
                             <b>Two-factor authentication</b>
-                            <small id="settings-mfa-status">Checking authenticator status...</small>
+
+                            <small id="settings-mfa-status">
+                                Checking authenticator status...
+                            </small>
                         </span>
+
                         <input id="settings-two-factor"
                                type="checkbox"
                                disabled
                                onchange="settingsToggleMfa(this)">
+
                     </label>
 
                     <p id="settings-mfa-error"
                        class="hidden mt-3 rounded-xl border border-rose-200 bg-rose-50 p-3 text-sm text-rose-700"
-                       role="alert"></p>
+                       role="alert">
+                    </p>
 
-                    <div id="settings-mfa-enrollment" class="hidden mt-4 space-y-3">
+                    <!-- MFA ENROLLMENT -->
+                    <div id="settings-mfa-enrollment"
+                         class="hidden mt-4 space-y-3">
+
                         <p class="settings-note">
-                            Scan this QR code with an authenticator app, then enter its
-                            current six-digit code to enable two-factor authentication.
+                            Scan this QR code with an authenticator app,
+                            then enter its current six-digit code to enable
+                            two-factor authentication.
                         </p>
+
                         <img id="settings-mfa-qr"
                              alt="QR code for authenticator app setup"
                              class="mx-auto max-h-52 max-w-52 rounded-lg border p-2">
+
                         <p class="settings-note">
-                            If you cannot scan the QR code, enter this setup key manually:
+                            If you cannot scan the QR code,
+                            enter this setup key manually:
+
                             <code id="settings-mfa-secret"
-                                  class="break-all font-mono text-slate-800"></code>
+                                  class="break-all font-mono text-slate-800">
+                            </code>
                         </p>
+
                         <form id="settings-mfa-enrollment-form"
                               class="space-y-3"
                               onsubmit="settingsVerifyMfaEnrollment(event)">
+
                             <label class="settings-label block">
                                 Authenticator code
+
                                 <input id="settings-mfa-enrollment-code"
                                        type="text"
                                        inputmode="numeric"
@@ -365,31 +531,42 @@
                                        required
                                        class="settings-input">
                             </label>
+
                             <div class="flex gap-2">
+
                                 <button type="submit"
                                         id="settings-mfa-enrollment-submit"
                                         class="px-3 py-2 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-sm font-semibold">
+
                                     Verify and enable
                                 </button>
+
                                 <button type="button"
                                         id="settings-mfa-enrollment-cancel"
                                         onclick="settingsCancelMfaEnrollment()"
                                         class="px-3 py-2 rounded-xl border text-sm hover:bg-slate-50">
+
                                     Cancel
                                 </button>
+
                             </div>
                         </form>
+
                     </div>
 
+                    <!-- DISABLE MFA -->
                     <form id="settings-mfa-disable-form"
                           class="hidden mt-4 space-y-3"
                           onsubmit="settingsDisableMfa(event)">
+
                         <p class="settings-note">
-                            Enter a current code from your authenticator app to turn off
-                            two-factor authentication.
+                            Enter a current code from your authenticator
+                            app to turn off two-factor authentication.
                         </p>
+
                         <label class="settings-label block">
                             Authenticator code
+
                             <input id="settings-mfa-disable-code"
                                    type="text"
                                    inputmode="numeric"
@@ -399,89 +576,43 @@
                                    required
                                    class="settings-input">
                         </label>
+
                         <div class="flex gap-2">
+
                             <button type="submit"
                                     id="settings-mfa-disable-submit"
                                     class="px-3 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-sm font-semibold">
+
                                 Turn off 2FA
                             </button>
+
                             <button type="button"
                                     id="settings-mfa-disable-cancel"
                                     onclick="settingsCancelMfaDisable()"
                                     class="px-3 py-2 rounded-xl border text-sm hover:bg-slate-50">
+
                                 Cancel
                             </button>
+
                         </div>
                     </form>
 
-                    <div class="flex justify-between items-center pt-4">
-                        <span class="text-sm">Current browser session</span>
-                        <span class="text-xs text-emerald-700">Current</span>
-                    </div>
                 </div>
 
-                <!-- PREFERENCES: APPEARANCE REMOVED -->
-                <div class="settings-card">
-                    <div class="settings-heading">
-                        <span class="settings-icon">
-                            <i data-lucide="sliders-horizontal"></i>
-                        </span>
-                        <div>
-                            <h2>Preferences</h2>
-                            <p>Personalize your everyday workspace.</p>
-                        </div>
-                    </div>
-
-                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mt-4">
-                        <label class="settings-label">
-                            Language
-                            <select id="settings-language" class="settings-input">
-                                <option>English (US)</option>
-                                <option>English (UK)</option>
-                                <option>Filipino</option>
-                            </select>
-                        </label>
-
-                        <label class="settings-label">
-                            Date format
-                            <select id="settings-date" class="settings-input">
-                                <option>MM / DD / YYYY</option>
-                                <option>DD / MM / YYYY</option>
-                                <option>YYYY / MM / DD</option>
-                            </select>
-                        </label>
-                    </div>
-
-                    <label class="settings-label block mt-3">
-                        Time zone
-                        <select id="settings-timezone" class="settings-input">
-                            <option>Philippine Standard Time</option>
-                            <option>Pacific Time (US &amp; Canada)</option>
-                            <option>Eastern Time (US &amp; Canada)</option>
-                            <option>UTC</option>
-                        </select>
-                    </label>
-
-                    <label class="settings-label block mt-3">
-                        Session timeout
-                        <select id="settings-session-timeout" class="settings-input">
-                            <option value="5">5 minutes of inactivity</option>
-                            <option value="10">10 minutes of inactivity</option>
-                            <option value="15">15 minutes of inactivity</option>
-                            <option value="30">30 minutes of inactivity</option>
-                        </select>
-                    </label>
-                </div>
             </div>
 
             <!-- LOGOUT -->
             <div class="text-center py-4">
+
                 <button type="button"
                         onclick="settingsLogout()"
                         class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-sm font-semibold">
+
                     <i data-lucide="log-out" class="w-4 h-4"></i>
+
                     Logout
                 </button>
+
             </div>
 
         </section>
@@ -494,20 +625,13 @@
          class="fixed bottom-5 right-5 z-50 hidden bg-slate-900 text-white px-5 py-3 rounded-2xl shadow-xl text-sm">
     </div>
 
+    <!-- JAVASCRIPT -->
     <script>
-        const SETTINGS_STORAGE_KEY = "babydududocs_settings";
-        const LEGACY_SETTINGS_KEY = "youcare_settings";
-        const CURRENT_USER_STORAGE_KEY = "babydududocs_current_user";
 
-        const settingsDefaults = {
-            language: "English (US)",
-            dateFormat: "MM / DD / YYYY",
-            timezone: "Philippine Standard Time",
-            sessionTimeoutMinutes: "10"
-        };
+        const CURRENT_USER_STORAGE_KEY =
+            "babydududocs_current_user";
 
         let originalProfile = null;
-        let originalSettings = null;
         let currentSettingsUser = null;
         let managedProfiles = [];
         let selectedProfile = null;
@@ -515,635 +639,1306 @@
         let settingsMfaEnrollmentFactorId = null;
         let settingsMfaDisableFactorId = null;
 
+        // =====================================
+        // READ CURRENT USER
+        // =====================================
+
         function settingsReadCurrentUser() {
+
             try {
+
                 currentSettingsUser = JSON.parse(
-                    localStorage.getItem(CURRENT_USER_STORAGE_KEY) || "null"
+                    localStorage.getItem(
+                        CURRENT_USER_STORAGE_KEY
+                    ) || "null"
                 );
+
             } catch (error) {
-                console.error("Could not read the signed-in profile:", error);
+
+                console.error(
+                    "Could not read the signed-in profile:",
+                    error
+                );
+
                 currentSettingsUser = null;
             }
+
             return currentSettingsUser;
         }
 
-        function settingsReadSaved() {
-            try {
-                let saved = localStorage.getItem(SETTINGS_STORAGE_KEY);
-
-                // Read old settings if the new settings key does not exist.
-                if (saved === null) {
-                    saved = localStorage.getItem(LEGACY_SETTINGS_KEY);
-                }
-
-                return saved ? JSON.parse(saved) : {};
-            } catch (error) {
-                console.error("Could not read settings:", error);
-                return {};
-            }
-        }
-
-        function settingsGetPersonalSettings() {
-            return {
-                profileUserId: currentSettingsUser?.id || "",
-                language: document.getElementById("settings-language").value,
-                dateFormat: document.getElementById("settings-date").value,
-                timezone: document.getElementById("settings-timezone").value,
-                sessionTimeoutMinutes:
-                    document.getElementById("settings-session-timeout").value
-            };
-        }
+        // =====================================
+        // TOAST MESSAGE
+        // =====================================
 
         function settingsShowToast(message) {
-            const toast = document.getElementById("settings-toast");
+
+            const toast =
+                document.getElementById("settings-toast");
 
             toast.textContent = message;
+
             toast.classList.remove("hidden");
 
             clearTimeout(settingsShowToast.timeout);
 
-            settingsShowToast.timeout = setTimeout(function () {
-                toast.classList.add("hidden");
-            }, 3000);
+            settingsShowToast.timeout = setTimeout(
+                function () {
+
+                    toast.classList.add("hidden");
+
+                }, 3000
+            );
         }
+
+        // =====================================
+        // LOAD SETTINGS
+        // =====================================
 
         function settingsLoad() {
-            currentSettingsUser = settingsReadCurrentUser();
-            const storedSettings = settingsReadSaved();
-            const saved = storedSettings.profileUserId &&
-                storedSettings.profileUserId !== currentSettingsUser?.id
-                ? {}
-                : storedSettings;
-            const settings = {
-                profileUserId: currentSettingsUser?.id || "",
-                language: saved.language ?? settingsDefaults.language,
-                dateFormat: saved.dateFormat ?? settingsDefaults.dateFormat,
-                timezone: saved.timezone ?? settingsDefaults.timezone,
-                sessionTimeoutMinutes:
-                    String(saved.sessionTimeoutMinutes ?? settingsDefaults.sessionTimeoutMinutes)
-            };
 
-            document.getElementById("settings-language").value = settings.language;
-            document.getElementById("settings-date").value = settings.dateFormat;
-            document.getElementById("settings-timezone").value = settings.timezone;
-            document.getElementById("settings-session-timeout").value =
-                settings.sessionTimeoutMinutes;
-            originalSettings = structuredClone(settings);
+            currentSettingsUser = settingsReadCurrentUser();
         }
 
+        // =====================================
+        // MFA ERROR MESSAGES
+        // =====================================
+
         function settingsSetMfaError(message) {
-            const errorElement = document.getElementById("settings-mfa-error");
+
+            const errorElement =
+                document.getElementById("settings-mfa-error");
+
             errorElement.textContent = message;
+
             errorElement.classList.remove("hidden");
         }
 
         function settingsClearMfaError() {
-            const errorElement = document.getElementById("settings-mfa-error");
+
+            const errorElement =
+                document.getElementById("settings-mfa-error");
+
             errorElement.textContent = "";
+
             errorElement.classList.add("hidden");
         }
 
+        // =====================================
+        // VERIFIED AUTHENTICATOR FACTORS
+        // =====================================
+
         function settingsGetVerifiedTotpFactors() {
-            return settingsMfaFactors.filter(factor =>
-                factor.factor_type === "totp" && factor.status === "verified"
+
+            return settingsMfaFactors.filter(
+                factor =>
+                    factor.factor_type === "totp" &&
+                    factor.status === "verified"
             );
         }
 
+        // =====================================
+        // RENDER MFA STATUS
+        // =====================================
+
         function settingsRenderMfaStatus() {
-            const verifiedFactors = settingsGetVerifiedTotpFactors();
-            const toggle = document.getElementById("settings-two-factor");
-            const status = document.getElementById("settings-mfa-status");
+
+            const verifiedFactors =
+                settingsGetVerifiedTotpFactors();
+
+            const toggle =
+                document.getElementById("settings-two-factor");
+
+            const status =
+                document.getElementById("settings-mfa-status");
+
             toggle.checked = verifiedFactors.length > 0;
+
             toggle.disabled = false;
+
             status.textContent = verifiedFactors.length
                 ? "Enabled with an authenticator app. A code is required at sign-in."
                 : "Add an authenticator app to require a code at sign-in.";
         }
 
+        // =====================================
+        // INITIALIZE MFA
+        // =====================================
+
         async function settingsInitializeMfa() {
-            const toggle = document.getElementById("settings-two-factor");
+
+            const toggle =
+                document.getElementById("settings-two-factor");
+
             toggle.disabled = true;
+
             settingsClearMfaError();
 
             try {
-                const { data, error } = await db.auth.mfa.listFactors();
+
+                const { data, error } =
+                    await db.auth.mfa.listFactors();
+
                 if (error) throw error;
 
                 settingsMfaFactors = data.totp || [];
+
                 settingsRenderMfaStatus();
+
             } catch (error) {
-                console.error("Could not load authenticator status:", error);
-                document.getElementById("settings-mfa-status").textContent =
+
+                console.error(
+                    "Could not load authenticator status:",
+                    error
+                );
+
+                document.getElementById(
+                    "settings-mfa-status"
+                ).textContent =
                     "Could not load authenticator status.";
+
                 settingsSetMfaError(
-                    error.message || "Could not load two-factor authentication status."
+                    error.message ||
+                    "Could not load two-factor authentication status."
                 );
             }
         }
 
+        // =====================================
+        // TOGGLE TWO FACTOR AUTHENTICATION
+        // =====================================
+
         async function settingsToggleMfa(toggle) {
+
             settingsClearMfaError();
+
             toggle.disabled = true;
 
             if (toggle.checked) {
+
                 toggle.checked = false;
+
                 try {
-                    const { data, error } = await db.auth.mfa.enroll({
-                        factorType: "totp",
-                        friendlyName: "Baby Dudu Docs authenticator"
-                    });
+
+                    const { data, error } =
+                        await db.auth.mfa.enroll({
+
+                            factorType: "totp",
+
+                            friendlyName:
+                                "Baby Dudu Docs authenticator"
+
+                        });
+
                     if (error) throw error;
 
                     settingsMfaEnrollmentFactorId = data.id;
-                    document.getElementById("settings-mfa-qr").src =
-                        data.totp.qr_code;
-                    document.getElementById("settings-mfa-secret").textContent =
-                        data.totp.secret;
-                    document.getElementById("settings-mfa-enrollment")
-                        .classList.remove("hidden");
-                    document.getElementById("settings-mfa-enrollment-code").focus();
+
+                    document.getElementById(
+                        "settings-mfa-qr"
+                    ).src = data.totp.qr_code;
+
+                    document.getElementById(
+                        "settings-mfa-secret"
+                    ).textContent = data.totp.secret;
+
+                    document.getElementById(
+                        "settings-mfa-enrollment"
+                    ).classList.remove("hidden");
+
+                    document.getElementById(
+                        "settings-mfa-enrollment-code"
+                    ).focus();
+
                     return;
+
                 } catch (error) {
-                    console.error("Could not start authenticator enrollment:", error);
-                    settingsSetMfaError(
-                        error.message || "Could not set up an authenticator app."
+
+                    console.error(
+                        "Could not start authenticator enrollment:",
+                        error
                     );
+
+                    settingsSetMfaError(
+                        error.message ||
+                        "Could not set up an authenticator app."
+                    );
+
                     toggle.disabled = false;
+
                     return;
                 }
-            } else if (settingsGetVerifiedTotpFactors().length) {
+
+            } else if (
+                settingsGetVerifiedTotpFactors().length
+            ) {
+
                 toggle.checked = true;
+
                 settingsMfaDisableFactorId =
                     settingsGetVerifiedTotpFactors()[0].id;
-                document.getElementById("settings-mfa-disable-form")
-                    .classList.remove("hidden");
-                document.getElementById("settings-mfa-disable-code").focus();
+
+                document.getElementById(
+                    "settings-mfa-disable-form"
+                ).classList.remove("hidden");
+
+                document.getElementById(
+                    "settings-mfa-disable-code"
+                ).focus();
+
                 return;
             }
 
             toggle.disabled = false;
         }
 
+        // =====================================
+        // VERIFY MFA ENROLLMENT
+        // =====================================
+
         async function settingsVerifyMfaEnrollment(event) {
+
             event.preventDefault();
+
             const submitButton =
-                document.getElementById("settings-mfa-enrollment-submit");
-            const code = document.getElementById("settings-mfa-enrollment-code")
-                .value.trim();
+                document.getElementById(
+                    "settings-mfa-enrollment-submit"
+                );
+
+            const code =
+                document.getElementById(
+                    "settings-mfa-enrollment-code"
+                ).value.trim();
+
             submitButton.disabled = true;
+
             settingsClearMfaError();
 
             try {
-                const { data: challenge, error: challengeError } =
-                    await db.auth.mfa.challenge({
-                        factorId: settingsMfaEnrollmentFactorId
-                    });
+
+                const {
+                    data: challenge,
+                    error: challengeError
+                } = await db.auth.mfa.challenge({
+
+                    factorId: settingsMfaEnrollmentFactorId
+
+                });
+
                 if (challengeError) throw challengeError;
 
-                const { error: verifyError } = await db.auth.mfa.verify({
-                    factorId: settingsMfaEnrollmentFactorId,
-                    challengeId: challenge.id,
-                    code
-                });
+                const { error: verifyError } =
+                    await db.auth.mfa.verify({
+
+                        factorId: settingsMfaEnrollmentFactorId,
+
+                        challengeId: challenge.id,
+
+                        code
+
+                    });
+
                 if (verifyError) throw verifyError;
 
                 settingsMfaEnrollmentFactorId = null;
-                document.getElementById("settings-mfa-enrollment")
-                    .classList.add("hidden");
-                document.getElementById("settings-mfa-enrollment-form").reset();
+
+                document.getElementById(
+                    "settings-mfa-enrollment"
+                ).classList.add("hidden");
+
+                document.getElementById(
+                    "settings-mfa-enrollment-form"
+                ).reset();
+
                 await settingsInitializeMfa();
-                settingsShowToast("Two-factor authentication enabled.");
-            } catch (error) {
-                console.error("Could not verify authenticator code:", error);
-                settingsSetMfaError(
-                    error.message || "That code could not be verified. Try the latest code."
+
+                settingsShowToast(
+                    "Two-factor authentication enabled."
                 );
+
+            } catch (error) {
+
+                console.error(
+                    "Could not verify authenticator code:",
+                    error
+                );
+
+                settingsSetMfaError(
+                    error.message ||
+                    "That code could not be verified. Try the latest code."
+                );
+
             } finally {
+
                 submitButton.disabled = false;
             }
         }
 
+        // =====================================
+        // CANCEL MFA ENROLLMENT
+        // =====================================
+
         async function settingsCancelMfaEnrollment() {
+
             if (!settingsMfaEnrollmentFactorId) return;
 
             const cancelButton =
-                document.getElementById("settings-mfa-enrollment-cancel");
+                document.getElementById(
+                    "settings-mfa-enrollment-cancel"
+                );
+
             cancelButton.disabled = true;
+
             settingsClearMfaError();
 
             try {
-                const { error } = await db.auth.mfa.unenroll({
-                    factorId: settingsMfaEnrollmentFactorId
-                });
+
+                const { error } =
+                    await db.auth.mfa.unenroll({
+
+                        factorId: settingsMfaEnrollmentFactorId
+
+                    });
+
                 if (error) throw error;
 
                 settingsMfaEnrollmentFactorId = null;
-                document.getElementById("settings-mfa-enrollment")
-                    .classList.add("hidden");
-                document.getElementById("settings-mfa-enrollment-form").reset();
+
+                document.getElementById(
+                    "settings-mfa-enrollment"
+                ).classList.add("hidden");
+
+                document.getElementById(
+                    "settings-mfa-enrollment-form"
+                ).reset();
+
                 await settingsInitializeMfa();
+
             } catch (error) {
-                console.error("Could not cancel authenticator enrollment:", error);
-                settingsSetMfaError(
-                    error.message || "Could not cancel authenticator setup."
+
+                console.error(
+                    "Could not cancel authenticator enrollment:",
+                    error
                 );
+
+                settingsSetMfaError(
+                    error.message ||
+                    "Could not cancel authenticator setup."
+                );
+
             } finally {
+
                 cancelButton.disabled = false;
             }
         }
 
+        // =====================================
+        // DISABLE MFA
+        // =====================================
+
         async function settingsDisableMfa(event) {
+
             event.preventDefault();
+
             const submitButton =
-                document.getElementById("settings-mfa-disable-submit");
-            const code = document.getElementById("settings-mfa-disable-code")
-                .value.trim();
+                document.getElementById(
+                    "settings-mfa-disable-submit"
+                );
+
+            const code =
+                document.getElementById(
+                    "settings-mfa-disable-code"
+                ).value.trim();
+
             submitButton.disabled = true;
+
             settingsClearMfaError();
 
             try {
-                const { data: challenge, error: challengeError } =
-                    await db.auth.mfa.challenge({
-                        factorId: settingsMfaDisableFactorId
-                    });
+
+                const {
+                    data: challenge,
+                    error: challengeError
+                } = await db.auth.mfa.challenge({
+
+                    factorId: settingsMfaDisableFactorId
+
+                });
+
                 if (challengeError) throw challengeError;
 
-                const { error: verifyError } = await db.auth.mfa.verify({
-                    factorId: settingsMfaDisableFactorId,
-                    challengeId: challenge.id,
-                    code
-                });
+                const { error: verifyError } =
+                    await db.auth.mfa.verify({
+
+                        factorId: settingsMfaDisableFactorId,
+
+                        challengeId: challenge.id,
+
+                        code
+
+                    });
+
                 if (verifyError) throw verifyError;
 
-                const { error: unenrollError } = await db.auth.mfa.unenroll({
-                    factorId: settingsMfaDisableFactorId
-                });
+                const { error: unenrollError } =
+                    await db.auth.mfa.unenroll({
+
+                        factorId: settingsMfaDisableFactorId
+
+                    });
+
                 if (unenrollError) throw unenrollError;
 
                 settingsMfaDisableFactorId = null;
-                document.getElementById("settings-mfa-disable-form").reset();
-                document.getElementById("settings-mfa-disable-form")
-                    .classList.add("hidden");
+
+                document.getElementById(
+                    "settings-mfa-disable-form"
+                ).reset();
+
+                document.getElementById(
+                    "settings-mfa-disable-form"
+                ).classList.add("hidden");
+
                 await settingsInitializeMfa();
+
                 settingsShowToast("Authenticator removed.");
+
             } catch (error) {
-                console.error("Could not turn off authenticator:", error);
-                settingsSetMfaError(
-                    error.message || "Could not remove the authenticator."
+
+                console.error(
+                    "Could not turn off authenticator:",
+                    error
                 );
+
+                settingsSetMfaError(
+                    error.message ||
+                    "Could not remove the authenticator."
+                );
+
             } finally {
+
                 submitButton.disabled = false;
             }
         }
 
+        // =====================================
+        // CANCEL MFA DISABLE
+        // =====================================
+
         function settingsCancelMfaDisable() {
-            document.getElementById("settings-mfa-disable-form").reset();
-            document.getElementById("settings-mfa-disable-form")
-                .classList.add("hidden");
+
+            document.getElementById(
+                "settings-mfa-disable-form"
+            ).reset();
+
+            document.getElementById(
+                "settings-mfa-disable-form"
+            ).classList.add("hidden");
+
             settingsMfaDisableFactorId = null;
+
             settingsClearMfaError();
-            const toggle = document.getElementById("settings-two-factor");
+
+            const toggle =
+                document.getElementById(
+                    "settings-two-factor"
+                );
+
             toggle.checked =
                 settingsGetVerifiedTotpFactors().length > 0;
+
             toggle.disabled = false;
         }
 
-        function settingsPersonalSettingsAreDirty() {
-            return JSON.stringify(settingsGetPersonalSettings()) !==
-                JSON.stringify(originalSettings);
-        }
+        // =====================================
+        // ADMIN PROFILE SUPABASE FUNCTION
+        // =====================================
 
-        async function settingsCallAdminProfiles(body, operation) {
-            const { data, error } = await db.functions.invoke("admin-profiles", { body });
+        async function settingsCallAdminProfiles(
+            body,
+            operation
+        ) {
+
+            const { data, error } =
+                await db.functions.invoke(
+                    "admin-profiles",
+                    { body }
+                );
+
             if (error) {
+
                 let message = error.message;
-                if (error.context && typeof error.context.json === "function") {
+
+                if (
+                    error.context &&
+                    typeof error.context.json === "function"
+                ) {
+
                     try {
-                        const responseBody = await error.context.json();
-                        message = responseBody.error || message;
+
+                        const responseBody =
+                            await error.context.json();
+
+                        message =
+                            responseBody.error || message;
+
                     } catch (responseError) {
-                        console.error("Could not read profile service error:", responseError);
+
+                        console.error(
+                            "Could not read profile service error:",
+                            responseError
+                        );
                     }
                 }
-                throw new Error(`Could not ${operation}: ${message}`);
+
+                throw new Error(
+                    `Could not ${operation}: ${message}`
+                );
             }
+
             return data;
         }
 
+        // =====================================
+        // STAFF PROFILE ERRORS
+        // =====================================
+
         function settingsShowProfileError(message) {
-            const errorElement = document.getElementById("settings-profile-error");
+
+            const errorElement =
+                document.getElementById(
+                    "settings-profile-error"
+                );
+
             errorElement.textContent = message;
+
             errorElement.classList.remove("hidden");
         }
 
         function settingsClearProfileError() {
-            const errorElement = document.getElementById("settings-profile-error");
+
+            const errorElement =
+                document.getElementById(
+                    "settings-profile-error"
+                );
+
             errorElement.textContent = "";
+
             errorElement.classList.add("hidden");
         }
 
+        // =====================================
+        // GET STAFF PROFILE FORM VALUES
+        // =====================================
+
         function settingsProfileFormValue() {
+
             return {
-                full_name: document.getElementById("settings-name").value.trim(),
-                email: document.getElementById("settings-email").value.trim(),
-                role: document.getElementById("settings-role").value,
+
+                full_name:
+                    document.getElementById(
+                        "settings-name"
+                    ).value.trim(),
+
+                email:
+                    document.getElementById(
+                        "settings-email"
+                    ).value.trim(),
+
+                role:
+                    document.getElementById(
+                        "settings-role"
+                    ).value,
+
                 specialization:
-                    document.getElementById("settings-specialization").value.trim(),
-                status: document.getElementById("settings-status").value
+                    document.getElementById(
+                        "settings-specialization"
+                    ).value.trim(),
+
+                status:
+                    document.getElementById(
+                        "settings-status"
+                    ).value
+
             };
         }
 
+        // =====================================
+        // CHECK UNSAVED PROFILE CHANGES
+        // =====================================
+
         function settingsProfileFormIsDirty() {
+
             return selectedProfile &&
-                JSON.stringify(settingsProfileFormValue()) !==
-                    JSON.stringify({
-                        full_name: selectedProfile.full_name || "",
-                        email: selectedProfile.email || "",
-                        role: selectedProfile.role || "doctor",
-                        specialization: selectedProfile.specialization || "",
-                        status: selectedProfile.status || "active"
-                    });
+
+                JSON.stringify(
+                    settingsProfileFormValue()
+                ) !==
+
+                JSON.stringify({
+
+                    full_name:
+                        selectedProfile.full_name || "",
+
+                    email:
+                        selectedProfile.email || "",
+
+                    role:
+                        selectedProfile.role || "doctor",
+
+                    specialization:
+                        selectedProfile.specialization || "",
+
+                    status:
+                        selectedProfile.status || "active"
+
+                });
         }
+
+        // =====================================
+        // POPULATE STAFF PROFILE
+        // =====================================
 
         function settingsPopulateProfile(profile) {
-            selectedProfile = profile;
-            originalProfile = profile ? structuredClone(profile) : null;
 
-            const fields = document.getElementById("settings-profile-fields");
-            const saveButton = document.getElementById("settings-save-button");
+            selectedProfile = profile;
+
+            originalProfile = profile
+                ? structuredClone(profile)
+                : null;
+
+            const fields =
+                document.getElementById(
+                    "settings-profile-fields"
+                );
+
+            const saveButton =
+                document.getElementById(
+                    "settings-save-button"
+                );
+
             fields.hidden = !profile;
+
             saveButton.disabled = !profile;
+
             if (!profile) return;
 
-            document.getElementById("settings-name").value = profile.full_name || "";
-            document.getElementById("settings-email").value = profile.email || "";
-            document.getElementById("settings-role").value = profile.role || "doctor";
-            document.getElementById("settings-specialization").value =
-                profile.specialization || "";
-            document.getElementById("settings-status").value =
-                profile.status || "active";
+            document.getElementById(
+                "settings-name"
+            ).value = profile.full_name || "";
 
-            const emailInput = document.getElementById("settings-email");
-            const isLinked = Boolean(profile.has_auth_account);
+            document.getElementById(
+                "settings-email"
+            ).value = profile.email || "";
+
+            document.getElementById(
+                "settings-role"
+            ).value = profile.role || "doctor";
+
+            document.getElementById(
+                "settings-specialization"
+            ).value = profile.specialization || "";
+
+            document.getElementById(
+                "settings-status"
+            ).value = profile.status || "active";
+
+            const emailInput =
+                document.getElementById(
+                    "settings-email"
+                );
+
+            const isLinked =
+                Boolean(profile.has_auth_account);
+
             emailInput.disabled = !isLinked;
-            document.getElementById("settings-profile-link-note").textContent =
-                isLinked
-                    ? "Changing email updates the linked sign-in account."
-                    : "This staff record has no linked sign-in account, so its email cannot be changed here.";
+
+            document.getElementById(
+                "settings-profile-link-note"
+            ).textContent = isLinked
+
+                ? "Changing email updates the linked sign-in account."
+
+                : "This staff record has no linked sign-in account, so its email cannot be changed here.";
         }
 
-        async function settingsInitializeAdminProfiles() {
-            if (document.body.dataset.page !== "settings") return;
+        // =====================================
+        // INITIALIZE ADMIN STAFF PROFILES
+        // =====================================
 
-            const profileSelect = document.getElementById("settings-profile-select");
+        async function settingsInitializeAdminProfiles() {
+
+            if (
+                document.body.dataset.page !== "settings"
+            ) return;
+
+            const profileSelect =
+                document.getElementById(
+                    "settings-profile-select"
+                );
+
             settingsClearProfileError();
+
             settingsReadCurrentUser();
 
             try {
-                const data = await settingsCallAdminProfiles(
-                    { action: "list" },
-                    "load staff profiles"
-                );
+
+                const data =
+                    await settingsCallAdminProfiles(
+
+                        { action: "list" },
+
+                        "load staff profiles"
+
+                    );
 
                 managedProfiles = data.profiles || [];
+
                 profileSelect.replaceChildren();
-                managedProfiles.forEach(function (profile) {
-                    const option = document.createElement("option");
-                    option.value = String(profile.staff_id);
-                    option.textContent =
-                        `${profile.full_name || "Unnamed staff member"} (${profile.role})`;
-                    profileSelect.appendChild(option);
-                });
+
+                managedProfiles.forEach(
+                    function (profile) {
+
+                        const option =
+                            document.createElement("option");
+
+                        option.value =
+                            String(profile.staff_id);
+
+                        option.textContent =
+                            `${profile.full_name || "Unnamed staff member"} (${profile.role})`;
+
+                        profileSelect.appendChild(option);
+                    }
+                );
 
                 if (!managedProfiles.length) {
-                    profileSelect.add(new Option("No staff profiles found", ""));
+
+                    profileSelect.add(
+                        new Option(
+                            "No staff profiles found",
+                            ""
+                        )
+                    );
+
                     profileSelect.disabled = true;
+
                     settingsPopulateProfile(null);
-                    settingsShowProfileError("No staff profiles were returned.");
+
+                    settingsShowProfileError(
+                        "No staff profiles were returned."
+                    );
+
                     return;
                 }
 
-                const currentProfile = managedProfiles.find(profile =>
-                    String(profile.staff_id) === String(currentSettingsUser?.staffId)
-                );
-                const initialProfile = currentProfile || managedProfiles[0];
-                profileSelect.value = String(initialProfile.staff_id);
+                const currentProfile =
+                    managedProfiles.find(
+                        profile =>
+
+                            String(profile.staff_id) ===
+
+                            String(
+                                currentSettingsUser?.staffId
+                            )
+                    );
+
+                const initialProfile =
+                    currentProfile || managedProfiles[0];
+
+                profileSelect.value =
+                    String(initialProfile.staff_id);
+
                 profileSelect.disabled = false;
+
                 settingsPopulateProfile(initialProfile);
+
             } catch (error) {
-                console.error("Could not load staff profiles:", error);
-                profileSelect.replaceChildren(new Option("Could not load profiles", ""));
+
+                console.error(
+                    "Could not load staff profiles:",
+                    error
+                );
+
+                profileSelect.replaceChildren(
+
+                    new Option(
+                        "Could not load profiles",
+                        ""
+                    )
+
+                );
+
                 profileSelect.disabled = true;
+
                 settingsPopulateProfile(null);
+
                 settingsShowProfileError(
-                    error.message || "Could not load staff profiles. Please try again."
+                    error.message ||
+                    "Could not load staff profiles. Please try again."
                 );
             }
         }
 
+        // =====================================
+        // SAVE STAFF PROFILE CHANGES
+        // =====================================
+
         async function settingsSaveChanges() {
+
             if (!selectedProfile) {
-                settingsShowProfileError("Select a staff profile before saving.");
+
+                settingsShowProfileError(
+                    "Select a staff profile before saving."
+                );
+
                 return;
             }
 
             const profile = settingsProfileFormValue();
-            const emailInput = document.getElementById("settings-email");
+
+            const emailInput =
+                document.getElementById("settings-email");
 
             if (!profile.full_name) {
+
                 alert("Please enter your full name.");
-                document.getElementById("settings-name").focus();
+
+                document.getElementById(
+                    "settings-name"
+                ).focus();
+
                 return;
             }
 
             if (emailInput.disabled) {
+
                 profile.email = "";
-            } else if (!profile.email || !emailInput.checkValidity()) {
-                alert("Please enter a valid email address.");
+
+            } else if (
+                !profile.email ||
+                !emailInput.checkValidity()
+            ) {
+
+                alert(
+                    "Please enter a valid email address."
+                );
+
                 emailInput.focus();
+
                 return;
             }
 
-            const saveButton = document.getElementById("settings-save-button");
-            const cancelButton = document.getElementById("settings-cancel-button");
-            const profileSelect = document.getElementById("settings-profile-select");
+            const saveButton =
+                document.getElementById(
+                    "settings-save-button"
+                );
+
+            const cancelButton =
+                document.getElementById(
+                    "settings-cancel-button"
+                );
+
+            const profileSelect =
+                document.getElementById(
+                    "settings-profile-select"
+                );
+
             saveButton.disabled = true;
+
             cancelButton.disabled = true;
+
             profileSelect.disabled = true;
+
             settingsClearProfileError();
 
             try {
-                const data = await settingsCallAdminProfiles(
-                    {
-                        action: "update",
-                        staffId: selectedProfile.staff_id,
-                        profile
-                    },
-                    "save staff profile"
-                );
+
+                const data =
+                    await settingsCallAdminProfiles(
+
+                        {
+
+                            action: "update",
+
+                            staffId:
+                                selectedProfile.staff_id,
+
+                            profile
+
+                        },
+
+                        "save staff profile"
+
+                    );
 
                 const updatedProfile = data.profile;
-                managedProfiles = managedProfiles.map(item =>
-                    String(item.staff_id) === String(updatedProfile.staff_id)
-                        ? updatedProfile
-                        : item
-                );
-                const selectedOption = Array.from(
-                    document.getElementById("settings-profile-select").options
-                ).find(option =>
-                    option.value === String(updatedProfile.staff_id)
-                );
+
+                managedProfiles =
+                    managedProfiles.map(
+                        item =>
+
+                            String(item.staff_id) ===
+
+                            String(updatedProfile.staff_id)
+
+                                ? updatedProfile
+
+                                : item
+                    );
+
+                const selectedOption =
+                    Array.from(
+
+                        document.getElementById(
+                            "settings-profile-select"
+                        ).options
+
+                    ).find(
+
+                        option =>
+
+                            option.value ===
+
+                            String(updatedProfile.staff_id)
+
+                    );
+
                 if (selectedOption) {
+
                     selectedOption.textContent =
                         `${updatedProfile.full_name} (${updatedProfile.role})`;
                 }
+
                 settingsPopulateProfile(updatedProfile);
 
                 if (
+
                     currentSettingsUser &&
-                    String(updatedProfile.staff_id) === String(currentSettingsUser.staffId)
+
+                    String(updatedProfile.staff_id) ===
+
+                    String(currentSettingsUser.staffId)
+
                 ) {
-                    currentSettingsUser.fullName = updatedProfile.full_name;
-                    currentSettingsUser.name = updatedProfile.full_name;
-                    currentSettingsUser.email = updatedProfile.email || currentSettingsUser.email;
-                    currentSettingsUser.role = updatedProfile.role;
+
+                    currentSettingsUser.fullName =
+                        updatedProfile.full_name;
+
+                    currentSettingsUser.name =
+                        updatedProfile.full_name;
+
+                    currentSettingsUser.email =
+                        updatedProfile.email ||
+                        currentSettingsUser.email;
+
+                    currentSettingsUser.role =
+                        updatedProfile.role;
+
                     localStorage.setItem(
+
                         CURRENT_USER_STORAGE_KEY,
+
                         JSON.stringify(currentSettingsUser)
+
                     );
-                    if (typeof renderCurrentUserProfile === "function") {
+
+                    if (
+                        typeof renderCurrentUserProfile ===
+                        "function"
+                    ) {
+
                         renderCurrentUserProfile();
                     }
                 }
 
-                const personalSettings = settingsGetPersonalSettings();
-                try {
-                    localStorage.setItem(
-                        SETTINGS_STORAGE_KEY,
-                        JSON.stringify(personalSettings)
-                    );
-                    originalSettings = structuredClone(personalSettings);
-                } catch (storageError) {
-                    console.error(
-                        "Profile saved, but personal settings could not be saved:",
-                        storageError
-                    );
-                    settingsShowToast(
-                        "Profile saved, but personal settings could not be saved."
-                    );
-                    return;
-                }
-
-                settingsShowToast("Staff profile saved successfully.");
-            } catch (error) {
-                console.error("Could not save staff profile:", error);
-                settingsShowProfileError(
-                    error.message || "Could not save this staff profile."
+                settingsShowToast(
+                    "Staff profile saved successfully."
                 );
-                settingsShowToast("Could not save this staff profile.");
+
+            } catch (error) {
+
+                console.error(
+                    "Could not save staff profile:",
+                    error
+                );
+
+                settingsShowProfileError(
+                    error.message ||
+                    "Could not save this staff profile."
+                );
+
+                settingsShowToast(
+                    "Could not save this staff profile."
+                );
+
             } finally {
+
                 saveButton.disabled = !selectedProfile;
+
                 cancelButton.disabled = false;
-                profileSelect.disabled = !managedProfiles.length;
+
+                profileSelect.disabled =
+                    !managedProfiles.length;
             }
         }
+
+        // =====================================
+        // CANCEL STAFF PROFILE CHANGES
+        // =====================================
 
         function settingsCancelChanges() {
-            if (settingsProfileFormIsDirty() || settingsPersonalSettingsAreDirty()) {
-                if (!confirm("Discard your unsaved changes?")) return;
+
+            if (settingsProfileFormIsDirty()) {
+
+                if (
+                    !confirm(
+                        "Discard your unsaved changes?"
+                    )
+                ) return;
             }
 
-            const profileSelect = document.getElementById("settings-profile-select");
+            const profileSelect =
+                document.getElementById(
+                    "settings-profile-select"
+                );
+
             if (selectedProfile) {
-                profileSelect.value = String(selectedProfile.staff_id);
-                settingsPopulateProfile(structuredClone(originalProfile));
+
+                profileSelect.value =
+                    String(selectedProfile.staff_id);
+
+                settingsPopulateProfile(
+                    structuredClone(originalProfile)
+                );
             }
+
             settingsLoad();
-            settingsShowToast("Unsaved changes discarded.");
+
+            settingsShowToast(
+                "Unsaved changes discarded."
+            );
         }
+
+        // =====================================
+        // OPEN CHANGE PASSWORD FORM
+        // =====================================
 
         function settingsChangePassword() {
-            const form = document.getElementById("settings-password-form");
+
+            const form =
+                document.getElementById(
+                    "settings-password-form"
+                );
+
             form.classList.remove("hidden");
-            document.getElementById("settings-password-error").classList.add("hidden");
-            document.getElementById("settings-new-password").focus();
+
+            document.getElementById(
+                "settings-password-error"
+            ).classList.add("hidden");
+
+            document.getElementById(
+                "settings-new-password"
+            ).focus();
         }
+
+        // =====================================
+        // CANCEL CHANGE PASSWORD
+        // =====================================
 
         function settingsCancelPasswordChange() {
-            const form = document.getElementById("settings-password-form");
-            if (document.getElementById("settings-password-submit").disabled) return;
+
+            const form =
+                document.getElementById(
+                    "settings-password-form"
+                );
+
+            if (
+
+                document.getElementById(
+                    "settings-password-submit"
+                ).disabled
+
+            ) return;
 
             form.reset();
+
             form.classList.add("hidden");
-            document.getElementById("settings-password-error").classList.add("hidden");
+
+            document.getElementById(
+                "settings-password-error"
+            ).classList.add("hidden");
         }
 
+        // =====================================
+        // UPDATE PASSWORD USING SUPABASE
+        // =====================================
+
         async function settingsSubmitPasswordChange(event) {
+
             event.preventDefault();
 
-            const passwordInput = document.getElementById("settings-new-password");
-            const confirmInput = document.getElementById("settings-confirm-password");
-            const errorElement = document.getElementById("settings-password-error");
-            const submitButton = document.getElementById("settings-password-submit");
+            const passwordInput =
+                document.getElementById(
+                    "settings-new-password"
+                );
+
+            const confirmInput =
+                document.getElementById(
+                    "settings-confirm-password"
+                );
+
+            const errorElement =
+                document.getElementById(
+                    "settings-password-error"
+                );
+
+            const submitButton =
+                document.getElementById(
+                    "settings-password-submit"
+                );
+
             const newPassword = passwordInput.value;
 
             errorElement.textContent = "";
+
             errorElement.classList.add("hidden");
 
             if (newPassword !== confirmInput.value) {
-                errorElement.textContent = "The passwords do not match.";
+
+                errorElement.textContent =
+                    "The passwords do not match.";
+
                 errorElement.classList.remove("hidden");
+
                 confirmInput.focus();
+
                 return;
             }
 
             submitButton.disabled = true;
-            document.getElementById("settings-password-cancel").disabled = true;
+
+            document.getElementById(
+                "settings-password-cancel"
+            ).disabled = true;
+
             submitButton.textContent = "Updating...";
 
             try {
-                const { error } = await db.auth.updateUser({ password: newPassword });
+
+                const { error } =
+                    await db.auth.updateUser({
+
+                        password: newPassword
+
+                    });
+
                 if (error) throw error;
 
-                document.getElementById("settings-password-form").reset();
-                document.getElementById("settings-password-form").classList.add("hidden");
-                settingsShowToast("Password updated successfully.");
+                document.getElementById(
+                    "settings-password-form"
+                ).reset();
+
+                document.getElementById(
+                    "settings-password-form"
+                ).classList.add("hidden");
+
+                settingsShowToast(
+                    "Password updated successfully."
+                );
+
             } catch (error) {
+
                 errorElement.textContent =
-                    error.message || "Could not update your password. Please try again.";
+                    error.message ||
+                    "Could not update your password. Please try again.";
+
                 errorElement.classList.remove("hidden");
+
             } finally {
+
                 submitButton.disabled = false;
-                document.getElementById("settings-password-cancel").disabled = false;
-                submitButton.textContent = "Update password";
+
+                document.getElementById(
+                    "settings-password-cancel"
+                ).disabled = false;
+
+                submitButton.textContent =
+                    "Update password";
             }
         }
 
-        document.addEventListener("DOMContentLoaded", function () {
-            settingsLoad();
+        // =====================================
+        // INITIALIZE SETTINGS PAGE
+        // =====================================
 
-            document.getElementById("settings-profile-select")
-                .addEventListener("change", function (event) {
-                    if (settingsProfileFormIsDirty()) {
-                        if (!confirm("Discard changes to this profile?")) {
-                            event.target.value = String(selectedProfile.staff_id);
-                            return;
+        document.addEventListener(
+            "DOMContentLoaded",
+
+            function () {
+
+                settingsLoad();
+
+                document.getElementById(
+                    "settings-profile-select"
+                ).addEventListener(
+
+                    "change",
+
+                    function (event) {
+
+                        if (settingsProfileFormIsDirty()) {
+
+                            if (
+
+                                !confirm(
+                                    "Discard changes to this profile?"
+                                )
+
+                            ) {
+
+                                event.target.value =
+                                    String(
+                                        selectedProfile.staff_id
+                                    );
+
+                                return;
+                            }
                         }
-                    }
-                    const profile = managedProfiles.find(item =>
-                        String(item.staff_id) === event.target.value
-                    );
-                    settingsClearProfileError();
-                    settingsPopulateProfile(profile || null);
-                });
 
-            if (window.lucide) {
-                lucide.createIcons();
+                        const profile =
+                            managedProfiles.find(
+
+                                item =>
+
+                                    String(item.staff_id) ===
+
+                                    event.target.value
+
+                            );
+
+                        settingsClearProfileError();
+
+                        settingsPopulateProfile(
+                            profile || null
+                        );
+                    }
+                );
+
+                if (window.lucide) {
+
+                    lucide.createIcons();
+                }
             }
-        });
+        );
+
     </script>
+
+    <!-- SUPABASE CONNECTION -->
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
     <script src="supabaseClient.js"></script>
+
     <script src="app.js"></script>
+
 </body>
 </html>
