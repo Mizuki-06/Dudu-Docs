@@ -1,215 +1,1574 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Dashboard | Baby Dudu Docs</title>
-    <!-- Tailwind CSS CDN -->
-    <script src="https://cdn.tailwindcss.com"></script>
+    <title>Baby Dudu Docs - Log In</title>
+
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        [hidden] {
+            display: none !important;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f1f5f9;
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 1rem;
+        }
+
+        /* LOGIN CONTAINER */
+        .login-card {
+            display: flex;
+            flex-direction: column;
+            width: 900px;
+            max-width: 100%;
+            background: #ffffff;
+            border-radius: 1.5rem;
+            overflow: hidden;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
+            border: 1px solid #f8fafc;
+        }
+
+        /* LEFT BLUE PANEL */
+        .welcome-panel {
+            width: 100%;
+            padding: 2.5rem;
+            color: #ffffff;
+            background: linear-gradient(to bottom right, #2563eb, #1d4ed8);
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+        }
+
+        .brand-box {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            margin-bottom: 3rem;
+        }
+
+        .brand-icon {
+            width: 2.5rem;
+            height: 2.5rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: white;
+            border-radius: 0.75rem;
+            padding: 0.2rem;
+            overflow: hidden;
+            flex-shrink: 0;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+        }
+
+        .brand-icon img {
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+            border-radius: 0.5rem;
+        }
+
+        .brand-name {
+            font-size: 1.125rem;
+            font-weight: 700;
+            letter-spacing: -0.025em;
+        }
+
+        .welcome-title {
+            font-size: 1.5rem;
+            font-weight: 700;
+            line-height: 1.35;
+            margin-bottom: 1rem;
+        }
+
+        .welcome-desc {
+            font-size: 0.75rem;
+            line-height: 1.6;
+            color: rgba(219, 234, 254, 0.9);
+        }
+
+        /* RIGHT FORM PANEL */
+        .form-panel {
+            width: 100%;
+            padding: 2rem;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+        }
+
+        .form-title {
+            font-size: 1.25rem;
+            font-weight: 700;
+            color: #0f172a;
+            margin-bottom: 0.25rem;
+        }
+
+        .form-subtitle {
+            font-size: 0.75rem;
+            color: #94a3b8;
+            margin-bottom: 1.5rem;
+            line-height: 1.6;
+        }
+
+        /* FORMS */
+        .login-form {
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+        }
+
+        .input-group {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .input-label {
+            font-size: 0.75rem;
+            font-weight: 600;
+            color: #334155;
+            margin-bottom: 0.375rem;
+        }
+
+        .text-input {
+            width: 100%;
+            height: 2.5rem;
+            padding: 0 0.75rem;
+            border: 1px solid #e2e8f0;
+            border-radius: 0.75rem;
+            outline: none;
+            background: rgba(248, 250, 252, 0.5);
+            font-size: 0.75rem;
+            color: #1e293b;
+            transition: all 0.2s ease;
+        }
+
+        .text-input:focus {
+            border-color: #2563eb;
+            background: white;
+            box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
+        }
+
+        /* PASSWORD FIELD */
+        .password-wrapper {
+            position: relative;
+            width: 100%;
+            display: flex;
+            align-items: center;
+        }
+
+        .password-wrapper .text-input {
+            padding-right: 3.5rem;
+        }
+
+        .toggle-password {
+            position: absolute;
+            right: 0.75rem;
+            top: 50%;
+            transform: translateY(-50%);
+            border: none;
+            background: transparent;
+            color: #64748b;
+            font-size: 0.7rem;
+            font-weight: 600;
+            cursor: pointer;
+            padding: 0.25rem;
+        }
+
+        .toggle-password:hover {
+            color: #2563eb;
+        }
+
+        /* REMEMBER ME */
+        .form-extras {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            font-size: 0.75rem;
+            padding-top: 0.25rem;
+            gap: 0.5rem;
+        }
+
+        .checkbox-label {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            color: #475569;
+            cursor: pointer;
+        }
+
+        .checkbox-input {
+            width: 1rem;
+            height: 1rem;
+            accent-color: #2563eb;
+            cursor: pointer;
+        }
+
+        .forgot-link,
+        .back-link {
+            color: #2563eb;
+            text-decoration: none;
+            font-size: 0.75rem;
+            font-weight: 600;
+            cursor: pointer;
+        }
+
+        .forgot-link:hover,
+        .back-link:hover {
+            text-decoration: underline;
+        }
+
+        /* BUTTON */
+        .submit-btn {
+            width: 100%;
+            height: 2.75rem;
+            margin-top: 0.5rem;
+            border: none;
+            border-radius: 0.75rem;
+            background: #2563eb;
+            color: #ffffff;
+            font-size: 0.75rem;
+            font-weight: 700;
+            box-shadow: 0 10px 15px -3px rgba(37, 99, 235, 0.25);
+            cursor: pointer;
+            transition: background 0.2s ease;
+        }
+
+        .submit-btn:hover {
+            background: #1d4ed8;
+        }
+
+        .submit-btn:disabled {
+            background: #93c5fd;
+            cursor: not-allowed;
+        }
+
+        /* FORM SWITCHING */
+        .auth-section {
+            display: none;
+        }
+
+        .auth-section.active {
+            display: block;
+        }
+
+        .back-container {
+            margin-top: 1.5rem;
+            text-align: center;
+        }
+
+        /* MESSAGES */
+        .message {
+            display: none;
+            padding: 0.75rem;
+            border-radius: 0.65rem;
+            margin-top: 1rem;
+            font-size: 0.75rem;
+            line-height: 1.6;
+        }
+
+        .message.error {
+            display: block;
+            background: #fef2f2;
+            color: #b91c1c;
+            border: 1px solid #fecaca;
+        }
+
+        .message.success {
+            display: block;
+            background: #f0fdf4;
+            color: #166534;
+            border: 1px solid #bbf7d0;
+        }
+
+        .message.info {
+            display: block;
+            background: #eff6ff;
+            color: #1d4ed8;
+            border: 1px solid #bfdbfe;
+        }
+
+        /* RESPONSIVE */
+        @media (min-width: 768px) {
+            .login-card {
+                flex-direction: row;
+            }
+
+            .welcome-panel {
+                width: 50%;
+            }
+
+            .form-panel {
+                width: 50%;
+                padding: 2.5rem;
+            }
+        }
+
+        @media (max-width: 480px) {
+            .welcome-panel,
+            .form-panel {
+                padding: 1.5rem;
+            }
+
+            .form-extras {
+                flex-wrap: wrap;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="login-card">
+
+        <!-- LEFT PANEL -->
+        <section class="welcome-panel">
+            <div>
+                <div class="brand-box">
+                    <div class="brand-icon">
+                        <img
+                            src="images/babydududocslogo.jpg"
+                            alt="Baby Dudu Docs Logo"
+                        >
+                    </div>
+
+                    <span class="brand-name">
+                        Baby Dudu Docs
+                    </span>
+                </div>
+
+                <h1 class="welcome-title">
+                    Clinic Management Portal
+                </h1>
+
+                <p class="welcome-desc">
+                    Seamless patient relationship management,
+                    appointment scheduling, inquiry resolution,
+                    and healthcare staff analytics in one
+                    unified platform.
+                </p>
+            </div>
+        </section>
+
+        <!-- RIGHT PANEL -->
+        <section class="form-panel">
+
+            <!-- ========================= -->
+            <!-- LOGIN SECTION -->
+            <!-- ========================= -->
+            <div id="loginSection" class="auth-section active">
+
+                <h2 class="form-title">
+                    Sign in to your account
+                </h2>
+
+                <p class="form-subtitle">
+                    Enter your credentials to access the portal.
+                </p>
+
+                <form id="loginForm" class="login-form">
+
+                    <div class="input-group">
+                        <label for="email" class="input-label">
+                            Email Address
+                        </label>
+
+                        <input
+                            type="email"
+                            id="email"
+                            class="text-input"
+                            placeholder="Enter your email"
+                            autocomplete="username"
+                            required
+                        >
+                    </div>
+
+                    <div class="input-group">
+                        <label for="password" class="input-label">
+                            Password
+                        </label>
+
+                        <div class="password-wrapper">
+                            <input
+                                type="password"
+                                id="password"
+                                class="text-input"
+                                placeholder="Enter your password"
+                                autocomplete="current-password"
+                                required
+                            >
+
+                            <button
+                                type="button"
+                                class="toggle-password"
+                                data-target="password"
+                                aria-label="Show password"
+                            >
+                                Show
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="form-extras">
+
+                        <label class="checkbox-label">
+                            <input
+                                type="checkbox"
+                                id="remember"
+                                class="checkbox-input"
+                            >
+                            Remember me
+                        </label>
+
+                        <a
+                            href="#forgot"
+                            id="forgotLink"
+                            class="forgot-link"
+                        >
+                            Forgot password?
+                        </a>
+                    </div>
+
+                    <button
+                        type="submit"
+                        id="loginButton"
+                        class="submit-btn"
+                    >
+                        Sign In
+                    </button>
+                </form>
+
+                <p id="loginMessage" class="message" role="alert"></p>
+
+                <div id="mfaChallengePanel" hidden style="margin-top: 1.25rem;">
+                    <h2 class="form-title">Two-factor verification</h2>
+                    <p class="form-subtitle">
+                        Enter the six-digit code from your authenticator app.
+                    </p>
+                    <form id="mfaChallengeForm" class="login-form">
+                        <div class="input-group">
+                            <label for="mfaCode" class="input-label">
+                                Authenticator code
+                            </label>
+                            <input id="mfaCode"
+                                   type="text"
+                                   class="text-input"
+                                   inputmode="numeric"
+                                   autocomplete="one-time-code"
+                                   pattern="[0-9]{6}"
+                                   maxlength="6"
+                                   required>
+                        </div>
+                        <button type="submit"
+                                id="mfaVerifyButton"
+                                class="submit-btn">
+                            Verify code
+                        </button>
+                    </form>
+                    <button type="button"
+                            id="mfaCancelButton"
+                            class="forgot-link mt-3">
+                        Use a different account
+                    </button>
+                </div>
+            </div>
+
+            <!-- ========================= -->
+            <!-- FORGOT PASSWORD SECTION -->
+            <!-- ========================= -->
+            <div id="forgotSection" class="auth-section">
+
+                <h2 class="form-title">
+                    Forgot your password?
+                </h2>
+
+                <p class="form-subtitle">
+                    Enter your registered email address.
+                    We will automatically send a password
+                    reset link to your email.
+                </p>
+
+                <form id="forgotForm" class="login-form">
+
+                    <div class="input-group">
+                        <label for="forgotEmail" class="input-label">
+                            Email Address
+                        </label>
+
+                        <input
+                            type="email"
+                            id="forgotEmail"
+                            class="text-input"
+                            placeholder="Enter your registered email"
+                            autocomplete="email"
+                            required
+                        >
+                    </div>
+
+                    <button
+                        type="submit"
+                        id="forgotButton"
+                        class="submit-btn"
+                    >
+                        Send Reset Link
+                    </button>
+                </form>
+
+                <p
+                    id="forgotMessage"
+                    class="message"
+                    role="status"
+                    aria-live="polite"
+                ></p>
+
+                <div class="back-container">
+                    <a href="#login" class="back-link" data-back-login>
+                        ← Back to Login
+                    </a>
+                </div>
+            </div>
+
+            <!-- ========================= -->
+            <!-- RESET PASSWORD SECTION -->
+            <!-- ========================= -->
+            <div id="resetSection" class="auth-section">
+
+                <h2 class="form-title">
+                    Create a new password
+                </h2>
+
+                <p class="form-subtitle">
+                    Enter your new password below.
+                    Make sure both passwords match.
+                </p>
+
+                <div id="recoveryMfaPanel" hidden>
+                    <p class="form-subtitle">
+                        Verify your identity with the six-digit code from your
+                        authenticator app before changing your password.
+                    </p>
+                    <form id="recoveryMfaForm" class="login-form">
+                        <div class="input-group">
+                            <label for="recoveryMfaCode" class="input-label">
+                                Authenticator code
+                            </label>
+                            <input id="recoveryMfaCode"
+                                   type="text"
+                                   class="text-input"
+                                   inputmode="numeric"
+                                   autocomplete="one-time-code"
+                                   pattern="[0-9]{6}"
+                                   maxlength="6"
+                                   required>
+                        </div>
+                        <button type="submit"
+                                id="recoveryMfaVerifyButton"
+                                class="submit-btn">
+                            Verify code
+                        </button>
+                    </form>
+                </div>
+
+                <form id="resetForm" class="login-form">
+
+                    <div class="input-group">
+                        <label for="newPassword" class="input-label">
+                            New Password
+                        </label>
+
+                        <div class="password-wrapper">
+                            <input
+                                type="password"
+                                id="newPassword"
+                                class="text-input"
+                                placeholder="Enter new password"
+                                autocomplete="new-password"
+                                minlength="8"
+                                required
+                            >
+
+                            <button
+                                type="button"
+                                class="toggle-password"
+                                data-target="newPassword"
+                                aria-label="Show new password"
+                            >
+                                Show
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="input-group">
+                        <label for="confirmPassword" class="input-label">
+                            Confirm New Password
+                        </label>
+
+                        <div class="password-wrapper">
+                            <input
+                                type="password"
+                                id="confirmPassword"
+                                class="text-input"
+                                placeholder="Confirm new password"
+                                autocomplete="new-password"
+                                minlength="8"
+                                required
+                            >
+
+                            <button
+                                type="button"
+                                class="toggle-password"
+                                data-target="confirmPassword"
+                                aria-label="Show confirmation password"
+                            >
+                                Show
+                            </button>
+                        </div>
+                    </div>
+
+                    <button
+                        type="submit"
+                        id="resetButton"
+                        class="submit-btn"
+                        disabled
+                    >
+                        Verifying Reset Link...
+                    </button>
+                </form>
+
+                <p
+                    id="resetMessage"
+                    class="message"
+                    role="status"
+                    aria-live="polite"
+                ></p>
+
+                <div class="back-container">
+                    <a href="#login" class="back-link" data-back-login>
+                        ← Back to Login
+                    </a>
+                </div>
+            </div>
+
+        </section>
+    </div>
+
+    <!-- SUPABASE -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="supabaseClient.js"></script>
+
     <script>
-        tailwind.config = {
-            theme: {
-                extend: {
-                    colors: {
-                        brand: {
-                            50: '#eff6ff',
-                            100: '#dbeafe',
-                            200: '#bfdbfe',
-                            500: '#3b82f6',
-                            600: '#2563eb',
-                            700: '#1d4ed8',
-                        },
-                        bgSoft: '#f4f6fb',
-                        cardBg: '#ffffff'
-                    },
-                    fontFamily: {
-                        sans: ['Inter', 'sans-serif'],
+        // =====================================
+        // ELEMENTS
+        // =====================================
+
+        const loginSection = document.getElementById("loginSection");
+        const forgotSection = document.getElementById("forgotSection");
+        const resetSection = document.getElementById("resetSection");
+
+        const emailInput = document.getElementById("email");
+        const passwordInput = document.getElementById("password");
+        const rememberCheckbox = document.getElementById("remember");
+
+        const loginForm = document.getElementById("loginForm");
+        const mfaChallengePanel = document.getElementById("mfaChallengePanel");
+        const mfaChallengeForm = document.getElementById("mfaChallengeForm");
+        const mfaCode = document.getElementById("mfaCode");
+        const recoveryMfaPanel = document.getElementById("recoveryMfaPanel");
+        const recoveryMfaForm = document.getElementById("recoveryMfaForm");
+        const recoveryMfaCode = document.getElementById("recoveryMfaCode");
+        const forgotForm = document.getElementById("forgotForm");
+        const resetForm = document.getElementById("resetForm");
+
+        const loginButton = document.getElementById("loginButton");
+        const mfaVerifyButton = document.getElementById("mfaVerifyButton");
+        const recoveryMfaVerifyButton =
+            document.getElementById("recoveryMfaVerifyButton");
+        const forgotButton = document.getElementById("forgotButton");
+        const resetButton = document.getElementById("resetButton");
+
+        const loginMessage = document.getElementById("loginMessage");
+        const forgotMessage = document.getElementById("forgotMessage");
+        const resetMessage = document.getElementById("resetMessage");
+
+        const forgotEmail = document.getElementById("forgotEmail");
+        const newPassword = document.getElementById("newPassword");
+        const confirmPassword = document.getElementById("confirmPassword");
+
+        // Recovery mode is only enabled after Supabase
+        // establishes a valid password recovery session.
+        let recoveryVerified = false;
+        let recoveryInProgress = false;
+        let recoveryMfaFactorId = null;
+        let recoverySetupPromise = null;
+        let pendingMfaUser = null;
+        let pendingMfaFactorId = null;
+        let pendingMfaEmail = "";
+        let pendingMfaRememberMe = null;
+
+        // =====================================
+        // SWITCH FORMS
+        // =====================================
+
+        function showSection(section) {
+            loginSection.classList.remove("active");
+            forgotSection.classList.remove("active");
+            resetSection.classList.remove("active");
+
+            section.classList.add("active");
+        }
+
+        function showMessage(element, text, type) {
+            element.textContent = text;
+            element.className = "message " + type;
+        }
+
+        function clearMessage(element) {
+            element.textContent = "";
+            element.className = "message";
+        }
+
+        function showLogin() {
+            recoveryVerified = false;
+            recoveryInProgress = false;
+            recoveryMfaFactorId = null;
+            resetButton.disabled = true;
+            resetForm.reset();
+            resetForm.hidden = false;
+            recoveryMfaPanel.hidden = true;
+            recoveryMfaForm.reset();
+            loginForm.hidden = false;
+            mfaChallengePanel.hidden = true;
+            mfaChallengeForm.reset();
+            pendingMfaUser = null;
+            pendingMfaFactorId = null;
+            pendingMfaEmail = "";
+            pendingMfaRememberMe = null;
+
+            clearMessage(loginMessage);
+            clearMessage(forgotMessage);
+            clearMessage(resetMessage);
+
+            showSection(loginSection);
+        }
+
+        // =====================================
+        // REMEMBER ME
+        // =====================================
+
+        const savedEmail = localStorage.getItem("rememberedEmail");
+
+        if (savedEmail) {
+            emailInput.value = savedEmail;
+            rememberCheckbox.checked = true;
+        }
+
+        // =====================================
+        // SHOW / HIDE PASSWORD
+        // =====================================
+
+        document.querySelectorAll(".toggle-password").forEach(button => {
+            button.addEventListener("click", function () {
+                const input = document.getElementById(this.dataset.target);
+
+                if (input.type === "password") {
+                    input.type = "text";
+                    this.textContent = "Hide";
+                    this.setAttribute("aria-label", "Hide password");
+                } else {
+                    input.type = "password";
+                    this.textContent = "Show";
+                    this.setAttribute("aria-label", "Show password");
+                }
+            });
+        });
+
+        // =====================================
+        // LOGIN FUNCTION
+        // =====================================
+
+        async function completeLogin(user, email, rememberMe) {
+            const { data: staff, error: staffError } = await db
+                .from("staff")
+                .select("staff_id, full_name, role, status")
+                .eq("auth_user_id", user.id)
+                .maybeSingle();
+
+            if (staffError) {
+                console.error("Staff lookup error:", staffError);
+                throw new Error("Could not verify your clinic account.");
+            }
+
+            if (!staff) {
+                throw new Error(
+                    "This account is not registered in the clinic staff records."
+                );
+            }
+
+            const status = String(staff.status || "").trim().toLowerCase();
+            if (status !== "active") {
+                throw new Error(
+                    "Your clinic account is inactive. Contact the administrator."
+                );
+            }
+
+            const role = String(staff.role || "").trim().toLowerCase();
+            const allowedRoles = ["admin", "clinic_staff", "doctor"];
+            if (!allowedRoles.includes(role)) {
+                throw new Error(
+                    "This account is not authorized for the clinic portal."
+                );
+            }
+
+            const fullName = String(staff.full_name || "").trim() || email;
+            const metadata = user.user_metadata || {};
+            const avatarCandidate =
+                metadata.avatar_url || metadata.avatarUrl || metadata.picture;
+            const avatarUrl = typeof avatarCandidate === "string"
+                ? avatarCandidate
+                : "";
+            const profile = {
+                id: user.id,
+                authUserId: user.id,
+                staffId: staff.staff_id,
+                fullName,
+                name: fullName,
+                email: user.email || email,
+                role,
+                avatarUrl
+            };
+
+            localStorage.setItem(
+                "babydududocs_current_user",
+                JSON.stringify(profile)
+            );
+
+            if (rememberMe === true) {
+                localStorage.setItem("rememberedEmail", email);
+            } else if (rememberMe === false) {
+                localStorage.removeItem("rememberedEmail");
+            }
+
+            window.location.href = "dashboard.html";
+        }
+
+        async function showMfaChallenge(user, email, rememberMe) {
+            const { data, error } = await db.auth.mfa.listFactors();
+            if (error) throw error;
+
+            const factor = (data.totp || []).find(item => item.status === "verified");
+            if (!factor) {
+                throw new Error(
+                    "Your account requires a verification method this sign-in page does not support. Contact an administrator."
+                );
+            }
+
+            pendingMfaUser = user;
+            pendingMfaFactorId = factor.id;
+            pendingMfaEmail = email;
+            pendingMfaRememberMe = rememberMe;
+            loginForm.hidden = true;
+            mfaChallengePanel.hidden = false;
+            mfaCode.value = "";
+            mfaCode.focus();
+        }
+
+        async function handleLogin(event) {
+            event.preventDefault();
+
+            const email = emailInput.value.trim();
+            const password = passwordInput.value;
+            const rememberMe = rememberCheckbox.checked;
+            let authenticatedUserId = null;
+
+            loginButton.disabled = true;
+            loginButton.textContent = "Signing in...";
+            clearMessage(loginMessage);
+
+            try {
+                const { data, error } = await db.auth.signInWithPassword({
+                    email,
+                    password
+                });
+
+                if (error) throw error;
+                if (!data.user) {
+                    throw new Error("Sign in succeeded without a user account.");
+                }
+                authenticatedUserId = data.user.id;
+
+                const { data: assurance, error: assuranceError } =
+                    await db.auth.mfa.getAuthenticatorAssuranceLevel();
+                if (assuranceError) throw assuranceError;
+
+                if (
+                    assurance.nextLevel === "aal2" &&
+                    assurance.currentLevel !== "aal2"
+                ) {
+                    await showMfaChallenge(data.user, email, rememberMe);
+                    return;
+                }
+
+                await completeLogin(data.user, email, rememberMe);
+            } catch (error) {
+                if (authenticatedUserId) {
+                    try {
+                        const { error: signOutError } =
+                            await db.auth.signOut({ scope: "local" });
+                        if (signOutError) throw signOutError;
+                    } catch (signOutError) {
+                        console.error(
+                            "Could not end rejected sign-in session:",
+                            signOutError
+                        );
                     }
+                    localStorage.removeItem("babydududocs_current_user");
+                }
+
+                showMessage(
+                    loginMessage,
+                    error.message || "Sign in failed. Please try again.",
+                    "error"
+                );
+            } finally {
+                loginButton.disabled = false;
+                loginButton.textContent = "Sign In";
+            }
+        }
+
+        async function handleMfaVerification(event) {
+            event.preventDefault();
+            if (!pendingMfaFactorId || !pendingMfaUser) return;
+
+            mfaVerifyButton.disabled = true;
+            mfaVerifyButton.textContent = "Verifying...";
+            clearMessage(loginMessage);
+            let verified = false;
+
+            try {
+                const { data: challenge, error: challengeError } =
+                    await db.auth.mfa.challenge({
+                        factorId: pendingMfaFactorId
+                    });
+                if (challengeError) throw challengeError;
+
+                const { error: verifyError } = await db.auth.mfa.verify({
+                    factorId: pendingMfaFactorId,
+                    challengeId: challenge.id,
+                    code: mfaCode.value.trim()
+                });
+                if (verifyError) throw verifyError;
+                verified = true;
+
+                await completeLogin(
+                    pendingMfaUser,
+                    pendingMfaEmail,
+                    pendingMfaRememberMe
+                );
+            } catch (error) {
+                if (verified) {
+                    try {
+                        const { error: signOutError } =
+                            await db.auth.signOut({ scope: "local" });
+                        if (signOutError) throw signOutError;
+                    } catch (signOutError) {
+                        console.error(
+                            "Could not end the rejected MFA session:",
+                            signOutError
+                        );
+                    }
+                    localStorage.removeItem("babydududocs_current_user");
+                    pendingMfaUser = null;
+                    pendingMfaFactorId = null;
+                    mfaChallengePanel.hidden = true;
+                    loginForm.hidden = false;
+                }
+
+                showMessage(
+                    loginMessage,
+                    error.message || "The code could not be verified. Try again.",
+                    "error"
+                );
+            } finally {
+                mfaVerifyButton.disabled = false;
+                mfaVerifyButton.textContent = "Verify code";
+            }
+        }
+
+        async function cancelMfaLogin() {
+            try {
+                const { error } = await db.auth.signOut({ scope: "local" });
+                if (error) throw error;
+
+                localStorage.removeItem("babydududocs_current_user");
+                showLogin();
+            } catch (error) {
+                showMessage(
+                    loginMessage,
+                    error.message || "Could not end this sign-in attempt.",
+                    "error"
+                );
+            }
+        }
+
+        async function initializeRequiredMfaLogin() {
+            try {
+                const { data, error } = await db.auth.getUser();
+                if (error) throw error;
+                if (!data.user) {
+                    throw new Error(
+                        "Your session could not be verified. Sign in again."
+                    );
+                }
+
+                const { data: assurance, error: assuranceError } =
+                    await db.auth.mfa.getAuthenticatorAssuranceLevel();
+                if (assuranceError) throw assuranceError;
+
+                if (
+                    assurance.currentLevel === "aal2" ||
+                    assurance.nextLevel !== "aal2"
+                ) {
+                    await completeLogin(data.user, data.user.email || "", null);
+                    return;
+                }
+
+                await showMfaChallenge(data.user, data.user.email || "", null);
+            } catch (challengeError) {
+                showMessage(
+                    loginMessage,
+                    challengeError.message || "Could not start MFA verification.",
+                    "error"
+                );
+            }
+        }
+
+        loginForm.addEventListener("submit", handleLogin);
+        mfaChallengeForm.addEventListener("submit", handleMfaVerification);
+        document.getElementById("mfaCancelButton")
+            .addEventListener("click", cancelMfaLogin);
+
+        // =====================================
+        // OPEN FORGOT PASSWORD FORM
+        // =====================================
+
+        document.getElementById("forgotLink").addEventListener(
+            "click",
+            function (event) {
+                event.preventDefault();
+
+                forgotEmail.value = emailInput.value.trim();
+                clearMessage(forgotMessage);
+                showSection(forgotSection);
+            }
+        );
+
+        // =====================================
+        // AUTOMATIC PASSWORD RESET EMAIL
+        // =====================================
+
+        forgotForm.addEventListener("submit", async function (event) {
+            event.preventDefault();
+
+            const email = forgotEmail.value.trim();
+
+            forgotButton.disabled = true;
+            forgotButton.textContent = "Sending...";
+
+            clearMessage(forgotMessage);
+
+            try {
+                if (typeof db === "undefined" || !db.auth) {
+                    throw new Error("Supabase client is not initialized.");
+                }
+
+                // Redirect back to the login index.
+                // This supports GitHub Pages repository subfolders.
+                const folderPath = window.location.pathname.substring(
+                    0,
+                    window.location.pathname.lastIndexOf("/") + 1
+                );
+
+                const redirectTo =
+                    window.location.origin + folderPath + "index.html";
+
+                const { error } = await db.auth.resetPasswordForEmail(
+                    email,
+                    {
+                        redirectTo: redirectTo
+                    }
+                );
+
+                if (error) throw error;
+
+                showMessage(
+                    forgotMessage,
+                    "If an account is registered with this email, " +
+                    "password reset instructions have been sent. " +
+                    "Please check your inbox and spam folder.",
+                    "success"
+                );
+
+            } catch (error) {
+                showMessage(
+                    forgotMessage,
+                    error.message || "Unable to send reset email.",
+                    "error"
+                );
+            } finally {
+                forgotButton.disabled = false;
+                forgotButton.textContent = "Send Reset Link";
+            }
+        });
+
+        // =====================================
+        // PASSWORD RECOVERY CALLBACK
+        // =====================================
+
+        function hasRecoveryParameters() {
+            const hash = new URLSearchParams(
+                window.location.hash.substring(1)
+            );
+
+            const query = new URLSearchParams(
+                window.location.search
+            );
+
+            return (
+                hash.get("type") === "recovery" ||
+                query.get("type") === "recovery" ||
+                query.has("token_hash") ||
+                hash.has("error") ||
+                query.has("error_code") ||
+                query.has("code")
+            );
+        }
+
+        function openResetSection() {
+            recoveryInProgress = true;
+            recoveryVerified = false;
+            resetButton.disabled = true;
+            resetButton.textContent = "Verifying Reset Link...";
+
+            showSection(resetSection);
+
+            showMessage(
+                resetMessage,
+                "Verifying your password reset link...",
+                "info"
+            );
+        }
+
+        function clearRecoveryParameters() {
+            window.history.replaceState(
+                {},
+                document.title,
+                window.location.pathname
+            );
+        }
+
+        async function enablePasswordReset() {
+            if (recoveryVerified || recoveryMfaFactorId) return;
+            if (recoverySetupPromise) return recoverySetupPromise;
+
+            recoverySetupPromise = (async () => {
+                recoveryInProgress = true;
+                resetForm.hidden = true;
+                recoveryMfaPanel.hidden = true;
+                resetButton.disabled = true;
+                resetButton.textContent = "Verifying Reset Link...";
+                showSection(resetSection);
+                showMessage(
+                    resetMessage,
+                    "Verifying your sign-in security level...",
+                    "info"
+                );
+
+                try {
+                    const { data: assurance, error: assuranceError } =
+                        await db.auth.mfa.getAuthenticatorAssuranceLevel();
+                    if (assuranceError) throw assuranceError;
+
+                    if (
+                        assurance.currentLevel === "aal2" ||
+                        assurance.nextLevel !== "aal2"
+                    ) {
+                        recoveryVerified = true;
+                        resetForm.hidden = false;
+                        resetButton.disabled = false;
+                        resetButton.textContent = "Update Password";
+                        clearMessage(resetMessage);
+                        clearRecoveryParameters();
+                        return;
+                    }
+
+                    const { data, error } = await db.auth.mfa.listFactors();
+                    if (error) throw error;
+
+                    const factor = (data.totp || []).find(
+                        item => item.status === "verified"
+                    );
+                    if (!factor) {
+                        throw new Error(
+                            "An authenticator app is required to update this password. Contact an administrator."
+                        );
+                    }
+
+                    recoveryMfaFactorId = factor.id;
+                    recoveryMfaPanel.hidden = false;
+                    recoveryMfaCode.value = "";
+                    showMessage(
+                        resetMessage,
+                        "A second verification step is required to update your password.",
+                        "info"
+                    );
+                    recoveryMfaCode.focus();
+                } catch (error) {
+                    showRecoveryError(
+                        error.message || "Could not verify your sign-in security level."
+                    );
+                }
+            })();
+
+            try {
+                await recoverySetupPromise;
+            } finally {
+                recoverySetupPromise = null;
+            }
+        }
+
+        async function handleRecoveryMfaVerification(event) {
+            event.preventDefault();
+            if (!recoveryMfaFactorId) return;
+
+            recoveryMfaVerifyButton.disabled = true;
+            recoveryMfaVerifyButton.textContent = "Verifying...";
+
+            try {
+                const { data: challenge, error: challengeError } =
+                    await db.auth.mfa.challenge({
+                        factorId: recoveryMfaFactorId
+                    });
+                if (challengeError) throw challengeError;
+
+                const { error: verifyError } = await db.auth.mfa.verify({
+                    factorId: recoveryMfaFactorId,
+                    challengeId: challenge.id,
+                    code: recoveryMfaCode.value.trim()
+                });
+                if (verifyError) throw verifyError;
+
+                const { data: assurance, error: assuranceError } =
+                    await db.auth.mfa.getAuthenticatorAssuranceLevel();
+                if (assuranceError) throw assuranceError;
+                if (assurance.currentLevel !== "aal2") {
+                    throw new Error(
+                        "Your session could not be upgraded. Please try the latest authenticator code."
+                    );
+                }
+
+                recoveryMfaFactorId = null;
+                recoveryVerified = true;
+                recoveryMfaPanel.hidden = true;
+                recoveryMfaForm.reset();
+                resetForm.hidden = false;
+                resetButton.disabled = false;
+                resetButton.textContent = "Update Password";
+                clearMessage(resetMessage);
+                clearRecoveryParameters();
+                newPassword.focus();
+            } catch (error) {
+                showMessage(
+                    resetMessage,
+                    error.message || "The code could not be verified. Try again.",
+                    "error"
+                );
+            } finally {
+                recoveryMfaVerifyButton.disabled = false;
+                recoveryMfaVerifyButton.textContent = "Verify code";
+            }
+        }
+
+        function showRecoveryError(message) {
+            recoveryVerified = false;
+            recoveryInProgress = true;
+            recoveryMfaFactorId = null;
+
+            resetButton.disabled = true;
+            resetButton.textContent = "Update Password";
+            resetForm.hidden = true;
+            recoveryMfaPanel.hidden = true;
+
+            showSection(resetSection);
+
+            showMessage(
+                resetMessage,
+                message || "Your reset link is invalid or expired. " +
+                "Please request a new password reset email.",
+                "error"
+            );
+        }
+
+        // Supabase emits PASSWORD_RECOVERY after a recovery link
+        // is processed and the recovery session is established.
+        db.auth.onAuthStateChange((event, session) => {
+            if (event === "PASSWORD_RECOVERY" && session) {
+                void enablePasswordReset();
+            }
+        });
+
+        recoveryMfaForm.addEventListener(
+            "submit",
+            handleRecoveryMfaVerification
+        );
+
+        // =====================================
+        // VERIFY RECOVERY LINK
+        // =====================================
+
+        async function initializeRecovery() {
+            const hash = new URLSearchParams(
+                window.location.hash.substring(1)
+            );
+
+            const query = new URLSearchParams(
+                window.location.search
+            );
+
+            const errorDescription =
+                hash.get("error_description") ||
+                query.get("error_description");
+
+            if (errorDescription) {
+                showRecoveryError(
+                    "Password reset failed: " + errorDescription
+                );
+                return;
+            }
+
+            // Supports token_hash-based Supabase email templates.
+            const tokenHash = query.get("token_hash");
+            const recoveryType =
+                query.get("type") || hash.get("type");
+
+            if (tokenHash && recoveryType === "recovery") {
+                openResetSection();
+
+                try {
+                    const { data, error } = await db.auth.verifyOtp({
+                        token_hash: tokenHash,
+                        type: "recovery"
+                    });
+
+                    if (error) throw error;
+                    if (!data.session) {
+                        throw new Error("No recovery session was returned.");
+                    }
+
+                    enablePasswordReset();
+                } catch (error) {
+                    showRecoveryError(error.message);
+                }
+
+                return;
+            }
+
+            // Supports Supabase PKCE recovery links.
+            // The auth client may already have processed the code
+            // when this function runs.
+            if (query.has("code")) {
+                openResetSection();
+
+                try {
+                    const { data, error } = await db.auth.getSession();
+
+                    if (error) throw error;
+
+                    if (!data.session) {
+                        throw new Error(
+                            "The recovery session could not be verified."
+                        );
+                    }
+
+                    enablePasswordReset();
+                } catch (error) {
+                    showRecoveryError(error.message);
+                }
+
+                return;
+            }
+
+            // Supports standard Supabase recovery links.
+            if (recoveryType === "recovery") {
+                openResetSection();
+
+                try {
+                    const { data, error } = await db.auth.getSession();
+
+                    if (error) throw error;
+
+                    if (!data.session) {
+                        throw new Error(
+                            "The reset link has expired or is invalid."
+                        );
+                    }
+
+                    enablePasswordReset();
+                } catch (error) {
+                    showRecoveryError(error.message);
                 }
             }
         }
+
+        // =====================================
+        // UPDATE PASSWORD
+        // =====================================
+
+        resetForm.addEventListener("submit", async function (event) {
+            event.preventDefault();
+
+            if (!recoveryVerified) {
+                showRecoveryError(
+                    "Please open a valid password reset link from your email."
+                );
+                return;
+            }
+
+            const password = newPassword.value;
+            const confirm = confirmPassword.value;
+
+            if (password.length < 8) {
+                showMessage(
+                    resetMessage,
+                    "Password must contain at least 8 characters.",
+                    "error"
+                );
+                return;
+            }
+
+            if (password !== confirm) {
+                showMessage(
+                    resetMessage,
+                    "Passwords do not match. Please try again.",
+                    "error"
+                );
+                return;
+            }
+
+            resetButton.disabled = true;
+            resetButton.textContent = "Updating...";
+
+            clearMessage(resetMessage);
+
+            try {
+                const { error } = await db.auth.updateUser({
+                    password: password
+                });
+
+                if (error) throw error;
+
+                recoveryVerified = false;
+                resetForm.reset();
+
+                // Sign out of the temporary recovery session.
+                await db.auth.signOut();
+
+                showSection(loginSection);
+
+                passwordInput.value = "";
+
+                showMessage(
+                    loginMessage,
+                    "Your password has been successfully updated! " +
+                    "You can now sign in with your new password.",
+                    "success"
+                );
+
+            } catch (error) {
+                showMessage(
+                    resetMessage,
+                    error.message || "Unable to update password.",
+                    "error"
+                );
+
+                resetButton.disabled = false;
+            } finally {
+                resetButton.textContent = "Update Password";
+            }
+        });
+
+        // =====================================
+        // BACK TO LOGIN
+        // =====================================
+
+        document.querySelectorAll("[data-back-login]").forEach(link => {
+            link.addEventListener("click", async function (event) {
+                event.preventDefault();
+
+                // End a recovery session when leaving reset mode.
+                if (recoveryInProgress) {
+                    try {
+                        await db.auth.signOut();
+                    } catch (error) {
+                        console.error("Sign out failed:", error);
+                    }
+                }
+
+                window.history.replaceState(
+                    {},
+                    document.title,
+                    window.location.pathname
+                );
+
+                showLogin();
+            });
+        });
+
+        // =====================================
+        // HANDLE UNAUTHORIZED LOGIN
+        // =====================================
+
+        const loginError = new URLSearchParams(
+            window.location.search
+        ).get("error");
+        const mfaRequired = new URLSearchParams(
+            window.location.search
+        ).get("mfa") === "required";
+
+        if (loginError === "unauthorized") {
+            showMessage(
+                loginMessage,
+                "Sign in with an authorized clinic staff account " +
+                "to access patient records.",
+                "error"
+            );
+        }
+
+        if (mfaRequired && !hasRecoveryParameters()) {
+            loginForm.hidden = true;
+            mfaChallengePanel.hidden = false;
+            initializeRequiredMfaLogin();
+        }
+
+        // =====================================
+        // INITIALIZE PASSWORD RECOVERY
+        // =====================================
+
+        if (hasRecoveryParameters()) {
+            initializeRecovery();
+        }
     </script>
-    <!-- Google Font Inter -->
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap">
-    <!-- Lucide Icons -->
-    <script src="https://unpkg.com/lucide@latest"></script>
-    <!-- Chart.js for Reports -->
-    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
-    <link rel="stylesheet" href="style.css">
-<script>
-// Preserve existing locally saved clinic data after the brand rename.
-(function(){
- const keys = ['youcare_doctors', 'youcare_patients', 'youcare_inquiries', 'youcare_feedback', 'youcare_activities', 'youcare_settings', 'youcare_appearance'];
- keys.forEach(function(oldKey){
-   const newKey = oldKey.replace('youcare_', 'babydududocs_');
-   if (localStorage.getItem(newKey) === null && localStorage.getItem(oldKey) !== null) {
-     localStorage.setItem(newKey, localStorage.getItem(oldKey));
-   }
- });
-})();
-</script>
-</head>
-<body class="bg-bgSoft min-h-screen text-slate-800 flex flex-col" data-page="dashboard">
 
-    <!-- TOP NAVBAR -->
-    <header class="bg-white border-b border-slate-200/80 sticky top-0 z-40 px-4 sm:px-8 py-3 flex items-center justify-between shadow-sm">
-        <!-- Logo -->
-        <div class="flex items-center gap-3 cursor-pointer" onclick="switchTab('dashboard')" data-page-link="dashboard">
-            <img src="./images/babydududocslogo.jpg" alt="Baby Dudu Docs clinic logo" class="w-12 h-12 rounded-full object-cover border border-slate-200 bg-white">
-            <span class="text-lg sm:text-xl font-bold tracking-tight text-slate-900">Baby Dudu Docs</span>
-        </div>
-
-        <!-- Central Navigation Pills -->
-        <nav class="hidden md:flex items-center bg-slate-100/80 p-1.5 rounded-full border border-slate-200/60 gap-1">
-            <button onclick="switchTab('dashboard')" data-page-link="dashboard" data-nav-item="dashboard" id="nav-dashboard" class="tab-pill px-5 py-2 rounded-full text-sm font-medium text-slate-600 hover:text-slate-900">Dashboard</button>
-            <button onclick="switchTab('patients')" data-page-link="patients" data-nav-item="patients" id="nav-patients" class="tab-pill px-5 py-2 rounded-full text-sm font-medium text-slate-600 hover:text-slate-900">Patient</button>
-            <button onclick="switchTab('appointments')" data-page-link="appointments" data-nav-item="appointments" id="nav-appointments" class="tab-pill px-5 py-2 rounded-full text-sm font-medium bg-brand-600 text-white shadow-sm">Appointment</button>
-            <button onclick="switchTab('reports')" data-page-link="reports" data-nav-item="reports" id="nav-reports" class="tab-pill px-5 py-2 rounded-full text-sm font-medium text-slate-600 hover:text-slate-900">Report</button>
-            <button onclick="switchTab('inquiries')" data-page-link="inquiries" data-nav-item="inquiries" id="nav-inquiries" class="tab-pill px-5 py-2 rounded-full text-sm font-medium text-slate-600 hover:text-slate-900 relative">
-                Inquiries
-            </button>
-            <button onclick="switchTab('staff')" data-page-link="staff" data-nav-item="staff" id="nav-staff" class="tab-pill px-5 py-2 rounded-full text-sm font-medium text-slate-600 hover:text-slate-900">Staff</button>
-        </nav>
-
-        <!-- User Actions & Profile -->
-        <div class="flex items-center gap-3">
-            
-            <button id="settings-nav-button" onclick="switchTab('settings')" data-page-link="settings" data-nav-item="system-settings" aria-label="System Settings" title="System Settings" aria-pressed="false" class="settings-nav-button w-10 h-10 rounded-full border border-slate-200 flex items-center justify-center text-slate-600 hover:bg-slate-100 transition">
-                <i data-lucide="settings" class="w-4 h-4"></i>
-            </button>
-            
-            <button type="button" onclick="switchTab('settings')" data-page-link="settings" data-nav-item="my-profile" aria-label="My Profile" title="My Profile" class="flex items-center gap-2 pl-2 border-l border-slate-200 text-left">
-                <div id="current-user-avatar" class="w-9 h-9 rounded-full bg-brand-100 text-brand-700 flex items-center justify-center font-semibold overflow-hidden border border-brand-500">CS</div>
-                <div class="hidden sm:block text-left text-xs">
-                    <p class="font-semibold text-slate-800" id="current-user-name">Clinic Staff</p>
-                    <p class="text-slate-500" id="current-user-role">Clinic Staff</p>
-                </div>
-            </button>
-            <button type="button" onclick="settingsLogout()" aria-label="Logout" title="Logout" class="w-10 h-10 rounded-full border border-slate-200 flex items-center justify-center text-slate-600 hover:bg-slate-100 transition">
-                <i data-lucide="log-out" class="w-4 h-4"></i>
-            </button>
-        </div>
-    </header>
-
-    <!-- MOBILE NAVIGATION (Visible on small screens) -->
-    <div class="mobile-navigation md:hidden bg-white border-b border-slate-200 px-4 py-2 flex items-center justify-around text-xs font-medium overflow-x-auto">
-        <button onclick="switchTab('dashboard')" data-page-link="dashboard" data-nav-item="dashboard" class="py-1 px-3 text-slate-600">Dashboard</button>
-        <button onclick="switchTab('patients')" data-page-link="patients" data-nav-item="patients" class="py-1 px-3 text-slate-600">Patient</button>
-        <button onclick="switchTab('appointments')" data-page-link="appointments" data-nav-item="appointments" class="py-1 px-3 bg-brand-600 text-white rounded-full">Appointment</button>
-        <button onclick="switchTab('reports')" data-page-link="reports" data-nav-item="reports" class="py-1 px-3 text-slate-600">Report</button>
-        <button onclick="switchTab('inquiries')" data-page-link="inquiries" data-nav-item="inquiries" class="py-1 px-3 text-slate-600">Inquiries</button>
-        <button onclick="switchTab('staff')" data-page-link="staff" data-nav-item="staff" class="py-1 px-3 text-slate-600">Staff</button>
-        <button onclick="switchTab('settings')" data-page-link="settings" data-nav-item="system-settings" class="py-1 px-3 text-slate-600">System Settings</button>
-        <button onclick="switchTab('settings')" data-page-link="settings" data-nav-item="my-profile" class="py-1 px-3 text-slate-600">My Profile</button>
-        <button type="button" onclick="settingsLogout()" class="py-1 px-3 text-slate-600 whitespace-nowrap">Logout</button>
-    </div>
-
-    <!-- MAIN APP CONTAINER -->
-    <main class="flex-1 max-w-7xl w-full mx-auto p-4 sm:p-6 lg:p-8 space-y-6">
-<section id="section-dashboard" class="space-y-6">
-            <div class="flex items-center justify-between">
-                <div>
-                    <h1 class="text-2xl font-bold text-slate-900">Welcome Back, <span id="dashboard-welcome-name">Clinic Staff</span>!</h1>
-                    <p class="text-slate-500 text-sm">Here is today's overview for Baby Dudu Docs Clinic.</p>
-                </div>
-                <div class="text-right">
-                    <span class="text-xs font-medium text-slate-400">System Status</span>
-                    <span class="flex items-center gap-1.5 text-xs font-semibold text-emerald-600">
-                        <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span> Operational
-                    </span>
-                </div>
-            </div>
-
-            <!-- Metric Cards Row -->
-            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-4">
-                <div class="bg-white p-5 rounded-3xl border border-slate-200/80 shadow-sm flex items-center justify-between">
-                    <div>
-                        <p class="text-xs font-medium text-slate-400">Total Appointments</p>
-                        <h3 id="dashboard-total-appointments" class="text-2xl font-bold text-slate-800 mt-1">—</h3>
-                        <p class="text-[11px] text-emerald-600 font-semibold mt-1 whitespace-nowrap">All recorded appointments</p>
-                    </div>
-                    <div class="w-12 h-12 rounded-2xl bg-brand-50 text-brand-600 flex items-center justify-center">
-                        <i data-lucide="calendar" class="w-6 h-6"></i>
-                    </div>
-                </div>
-
-                <div class="bg-white p-5 rounded-3xl border border-slate-200/80 shadow-sm flex items-center justify-between">
-                    <div>
-                        <p class="text-xs font-medium text-slate-400">Total Patients</p>
-                        <h3 id="dashboard-total-patients" class="text-2xl font-bold text-slate-800 mt-1">—</h3>
-                        <p class="text-[11px] text-slate-500 font-semibold mt-1">All patient records</p>
-                    </div>
-                    <div class="w-12 h-12 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center">
-                        <i data-lucide="users" class="w-6 h-6"></i>
-                    </div>
-                </div>
-
-                <div class="bg-white p-5 rounded-3xl border border-slate-200/80 shadow-sm flex items-center justify-between">
-                    <div>
-                        <p class="text-xs font-medium text-slate-400">Pending Appointments</p>
-                        <h3 id="dashboard-pending-appointments" class="text-2xl font-bold text-slate-800 mt-1">—</h3>
-                        <p class="text-[11px] text-amber-600 font-semibold mt-1">Awaiting completion</p>
-                    </div>
-                    <div class="w-12 h-12 rounded-2xl bg-amber-50 text-amber-600 flex items-center justify-center">
-                        <i data-lucide="clock" class="w-6 h-6"></i>
-                    </div>
-                </div>
-
-                <div class="bg-white p-5 rounded-3xl border border-slate-200/80 shadow-sm flex items-center justify-between">
-                    <div>
-                        <p class="text-xs font-medium text-slate-400">Active Doctors</p>
-                        <h3 id="dashboard-active-doctors" class="text-2xl font-bold text-slate-800 mt-1">—</h3>
-                        <p class="text-[11px] text-slate-500 font-semibold mt-1">In the doctor directory</p>
-                    </div>
-                    <div class="w-12 h-12 rounded-2xl bg-purple-50 text-purple-600 flex items-center justify-center">
-                        <i data-lucide="stethoscope" class="w-6 h-6"></i>
-                    </div>
-                </div>
-
-                <div class="bg-white p-5 rounded-3xl border border-slate-200/80 shadow-sm flex items-center justify-between">
-                    <div>
-                        <p class="text-xs font-medium text-slate-400">Pending Inquiries</p>
-                        <h3 class="text-2xl font-bold text-slate-800 mt-1">14</h3>
-                        <p class="text-[11px] text-amber-600 font-semibold mt-1 flex items-center gap-1"><i data-lucide="clock" class="w-3.5 h-3.5"></i> Requires response</p>
-                    </div>
-                    <div class="w-12 h-12 rounded-2xl bg-amber-50 text-amber-600 flex items-center justify-center">
-                        <i data-lucide="message-square" class="w-6 h-6"></i>
-                    </div>
-                </div>
-            </div>
-
-            <!-- Analytics Visual Highlights -->
-            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
-                <!-- Main Schedule Summary -->
-                <div class="lg:col-span-2 bg-white p-6 rounded-3xl border border-slate-200/80 shadow-sm space-y-4">
-                    <div class="flex items-center justify-between">
-                        <h3 class="font-bold text-slate-800 text-base">Weekly Patient Traffic</h3>
-                        <span class="text-xs text-slate-400">Appointments this week</span>
-                    </div>
-                    <div class="relative h-64 border border-dashed border-slate-200 rounded-2xl p-3">
-                        <canvas id="dashboardChart"></canvas>
-                        <p id="dashboard-chart-status" class="hidden absolute inset-0 items-center justify-center text-sm text-slate-500">Appointment data could not be loaded.</p>
-                    </div>
-                </div>
-
-                <!-- Recent Activities Stream -->
-                <div class="bg-white p-6 rounded-3xl border border-slate-200/80 shadow-sm space-y-4">
-                    <h3 class="font-bold text-slate-800 text-base">Recent Activity Logs</h3>
-                    <div class="space-y-4" id="recent-activity-stream">
-                        <!-- Populated via JS -->
-                    </div>
-                </div>
-            </div>
-        </section>
-    </main>
-    <!-- TOAST NOTIFICATION BANNER -->
-    <div id="toast" class="fixed bottom-5 right-5 z-50 transform translate-y-20 opacity-0 transition-all duration-300 bg-slate-900 text-white px-5 py-3 rounded-2xl shadow-2xl flex items-center gap-3 text-xs font-semibold pointer-events-none">
-        <i data-lucide="check-circle-2" class="w-5 h-5 text-emerald-400"></i>
-        <span id="toast-message">Action saved successfully!</span>
-    </div>
-    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-    <script src="supabaseClient.js"></script>
-    <script src="app.js"></script>
 </body>
 </html>

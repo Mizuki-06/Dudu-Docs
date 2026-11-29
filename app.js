@@ -103,7 +103,7 @@ function initializeSessionTimeout(userId) {
             localStorage.removeItem(activityKey);
             sessionStorage.clear();
             localStorage.setItem(timeoutKey, String(Date.now()));
-            window.location.replace('login.html');
+            window.location.replace('index.html');
         } catch (error) {
             signingOutForTimeout = false;
             console.error('Could not end the idle session:', error);
@@ -133,7 +133,7 @@ function initializeSessionTimeout(userId) {
     document.addEventListener('visibilitychange', checkSessionTimeout);
     window.addEventListener('storage', event => {
         if (event.key === timeoutKey && event.newValue) {
-            window.location.replace('login.html');
+            window.location.replace('index.html');
         } else if (event.key === APP_SETTINGS_STORAGE_KEY) {
             checkSessionTimeout();
         } else if (event.key === activityKey) {
@@ -233,7 +233,10 @@ async function initializeAuthenticatedUser() {
     currentUserRole = '';
 
     const { data, error } = await db.auth.getUser();
-    if (error) throw new Error(`Could not verify your session: ${error.message}`);
+    if (error) {
+        if (error.name === 'AuthSessionMissingError') throw error;
+        throw new Error(`Could not verify your session: ${error.message}`);
+    }
     const user = data?.user;
     if (!user) throw new Error('You are not signed in. Please sign in again.');
 
@@ -246,7 +249,7 @@ async function initializeAuthenticatedUser() {
         assurance.nextLevel === 'aal2' &&
         assurance.currentLevel !== 'aal2'
     ) {
-        window.location.replace('login.html?mfa=required');
+        window.location.replace('index.html?mfa=required');
         throw new Error('Two-factor verification is required to continue.');
     }
 
@@ -315,7 +318,7 @@ function enforcePageAccess() {
 
     if (allowedRoles.includes(currentUserRole)) return true;
 
-    window.location.replace('index.html');
+    window.location.replace('dashboard.html');
     return false;
 }
 
@@ -633,7 +636,7 @@ async function loadAllDatabaseRecords() {
 // --- 5. NAVIGATION & TAB SWITCHING ---
 function switchTab(tabId) {
     const pages = {
-        dashboard: 'index.html',
+        dashboard: 'dashboard.html',
         patients: 'patients.html',
         appointments: 'appointments.html',
         reports: 'reports.html',
@@ -1714,7 +1717,7 @@ async function settingsLogout() {
         }
         localStorage.removeItem('babydududocs_current_user');
         sessionStorage.clear();
-        window.location.href = 'login.html';
+        window.location.href = 'index.html';
     } catch (error) {
         console.error('Could not log out:', error);
         const message = error.message
@@ -2100,9 +2103,10 @@ window.addEventListener('load', function() {
             console.error('Could not initialize the authenticated user:', error);
             if (
                 error.name === 'AuthSessionMissingError' ||
-                error.message === 'Auth session missing'
+                error.message === 'Auth session missing' ||
+                error.message === 'You are not signed in. Please sign in again.'
             ) {
-                window.location.replace('login.html');
+                window.location.replace('index.html');
                 return;
             }
             if (error.message === 'Two-factor verification is required to continue.') {
@@ -2119,6 +2123,5 @@ window.addEventListener('load', function() {
     })();
     
     try { initAppointmentControls(); } catch (error) { console.error('Appointment controls failed:', error); }
-    try { loadSettings(); } catch (error) { console.error('Settings load failed:', error); }
     try { if (window.lucide) lucide.createIcons(); } catch (error) { console.warn('Icon rendering skipped:', error); }
 });
