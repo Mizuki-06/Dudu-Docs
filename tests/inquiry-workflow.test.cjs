@@ -40,3 +40,68 @@ test('inquiry replies open a Gmail draft addressed to the patient', () => {
     assert.equal(gmailUrl.searchParams.get('body'), 'Thank you for reaching out.');
     assert.equal(vm.runInContext('appData.inquiries[0].status', context), 'Pending');
 });
+
+test('marking an inquiry resolved preserves string IDs and confirms the database update', async () => {
+    let filteredId;
+    context.db = {
+        from(table) {
+            assert.equal(table, 'inquiries');
+            return {
+                update() { return this; },
+                eq(column, id) {
+                    assert.equal(column, 'inquiry_id');
+                    filteredId = id;
+                    return this;
+                },
+                select() { return this; },
+                maybeSingle() {
+                    return Promise.resolve({
+                        data: { inquiry_id: 'inquiry-uuid', status: 'Responded' },
+                        error: null
+                    });
+                }
+            };
+        }
+    };
+    context.recordActivity = async () => null;
+
+    vm.runInContext(`
+        appData.inquiries = [{
+            id: 'inquiry-uuid',
+            patient: 'Taylor',
+            status: 'Pending'
+        }];
+    `, context);
+    await vm.runInContext('resolveInquiry("inquiry-uuid")', context);
+
+    assert.equal(filteredId, 'inquiry-uuid');
+    assert.equal(vm.runInContext('appData.inquiries[0].status', context), 'Responded');
+});
+
+test('a zero-row inquiry update does not report the inquiry as resolved', async () => {
+    context.db = {
+        from() {
+            return {
+                update() { return this; },
+                eq() { return this; },
+                select() { return this; },
+                maybeSingle() {
+                    return Promise.resolve({ data: null, error: null });
+                }
+            };
+        }
+    };
+    context.recordActivity = async () => null;
+    context.console = { error() {} };
+
+    vm.runInContext(`
+        appData.inquiries = [{
+            id: 'missing-inquiry',
+            patient: 'Taylor',
+            status: 'Pending'
+        }];
+    `, context);
+    await vm.runInContext('resolveInquiry("missing-inquiry")', context);
+
+    assert.equal(vm.runInContext('appData.inquiries[0].status', context), 'Pending');
+});

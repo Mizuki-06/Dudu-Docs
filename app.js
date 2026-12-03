@@ -2139,10 +2139,10 @@ function renderInquiriesAndFeedback() {
                             ${escapeHtml(inq.status)}
                         </span>
                         <div class="flex gap-3">
-                            <button onclick="replyToInquiry(${Number(inq.id)})" ${inq.email ? '' : 'disabled'} class="text-xs text-brand-600 font-semibold hover:underline disabled:text-slate-400 disabled:no-underline">
+                            <button onclick="replyToInquiry(this.dataset.inquiryId)" data-inquiry-id="${escapeHtml(inq.id)}" ${inq.email ? '' : 'disabled'} class="text-xs text-brand-600 font-semibold hover:underline disabled:text-slate-400 disabled:no-underline">
                                 Reply via Gmail
                             </button>
-                            ${inq.status !== 'Responded' ? `<button onclick="resolveInquiry(${Number(inq.id)})" class="text-xs text-slate-600 font-semibold hover:underline">Mark Resolved</button>` : ''}
+                            ${inq.status !== 'Responded' ? `<button onclick="resolveInquiry(this.dataset.inquiryId)" data-inquiry-id="${escapeHtml(inq.id)}" class="text-xs text-slate-600 font-semibold hover:underline">Mark Resolved</button>` : ''}
                         </div>
                     </div>
                 </div>
@@ -2640,7 +2640,7 @@ async function completeAppointment(id) {
 }
 
 function replyToInquiry(id) {
-    const inq = appData.inquiries.find(i => i.id === id);
+    const inq = appData.inquiries.find(i => String(i.id) === String(id));
     if (!inq) return;
 
     if (!inq.email) {
@@ -2672,18 +2672,23 @@ function replyToInquiry(id) {
 }
 
 async function resolveInquiry(id) {
-    const inq = appData.inquiries.find(i => i.id === id);
+    const inq = appData.inquiries.find(i => String(i.id) === String(id));
     if (!inq || inq.status === 'Responded') return;
 
     try {
-        const { error } = await db
+        const { data: updatedInquiry, error } = await db
             .from('inquiries')
             .update({ status: 'Responded' })
-            .eq('inquiry_id', id);
+            .eq('inquiry_id', inq.id)
+            .select('inquiry_id, status')
+            .maybeSingle();
 
         if (error) throw error;
+        if (!updatedInquiry) {
+            throw new Error('No inquiry was updated. Check that your account has permission to update inquiries.');
+        }
 
-        inq.status = 'Responded';
+        inq.status = updatedInquiry.status;
         renderInquiriesAndFeedback();
         const activityError = await recordActivity(
             `Resolved inquiry from ${inq.patient}`,

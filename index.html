@@ -97,6 +97,35 @@
             margin-bottom: 0;
         }
 
+        .public-inquiry-prompt {
+            margin-top: 1.5rem;
+            color: rgba(255, 255, 255, 0.85);
+            font-size: 0.875rem;
+        }
+
+        .public-inquiry-link {
+            display: inline-block;
+            margin-top: 0.625rem;
+            padding: 0.7rem 1.15rem;
+            border-radius: 0.75rem;
+            background: #ffffff;
+            color: #1d4ed8;
+            font-size: 0.875rem;
+            font-weight: 600;
+            text-decoration: none;
+            transition: background-color 0.2s ease, transform 0.2s ease;
+        }
+
+        .public-inquiry-link:hover {
+            background: #eff6ff;
+            transform: translateY(-1px);
+        }
+
+        .public-inquiry-link:focus-visible {
+            outline: 3px solid #bfdbfe;
+            outline-offset: 3px;
+        }
+
         /* RIGHT FORM PANEL */
         .form-panel {
             width: 100%;
@@ -349,6 +378,13 @@
                 <h1 class="welcome-title">
                     Clinic Management System
                 </h1>
+
+                <p class="public-inquiry-prompt">
+                    Have a question for the clinic?
+                </p>
+                <a class="public-inquiry-link" href="./inquiry-form.html">
+                    Send an Inquiry
+                </a>
             </div>
         </section>
 
