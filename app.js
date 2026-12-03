@@ -604,6 +604,9 @@ async function fetchInquiries() {
     return (data || []).map(inq => ({
         id: inq.inquiry_id,
         patient: inq.patient_name || 'Guest Patient',
+        email: inq.email || '',
+        contactNumber: inq.contact_number || '',
+        subject: inq.subject || '',
         question: inq.message || inq.subject || '',
         status: inq.status || 'Pending',
         time: inq.created_at
@@ -2127,14 +2130,20 @@ function renderInquiriesAndFeedback() {
                         <span class="font-bold text-slate-800">${escapeHtml(inq.patient)}</span>
                         <span class="text-slate-400 text-[10px]">${escapeHtml(inq.time)}</span>
                     </div>
+                    <p class="text-xs text-slate-500">Email: ${escapeHtml(inq.email || 'Not provided')}</p>
+                    <p class="text-xs text-slate-500">Contact: ${escapeHtml(inq.contactNumber || 'Not provided')}</p>
+                    ${inq.subject ? `<p class="text-xs font-semibold text-slate-700">${escapeHtml(inq.subject)}</p>` : ''}
                     <p class="text-xs text-slate-600">${escapeHtml(inq.question)}</p>
                     <div class="flex items-center justify-between pt-2">
                         <span class="px-2 py-0.5 rounded-md text-[10px] font-bold ${inq.status === 'Pending' ? 'bg-amber-100 text-amber-700' : 'bg-emerald-100 text-emerald-700'}">
                             ${escapeHtml(inq.status)}
                         </span>
-                        <button onclick="resolveInquiry(${Number(inq.id)})" class="text-xs text-brand-600 font-semibold hover:underline">
-                            Reply / Resolve
-                        </button>
+                        <div class="flex gap-3">
+                            <button onclick="replyToInquiry(${Number(inq.id)})" ${inq.email ? '' : 'disabled'} class="text-xs text-brand-600 font-semibold hover:underline disabled:text-slate-400 disabled:no-underline">
+                                Reply via Gmail
+                            </button>
+                            ${inq.status !== 'Responded' ? `<button onclick="resolveInquiry(${Number(inq.id)})" class="text-xs text-slate-600 font-semibold hover:underline">Mark Resolved</button>` : ''}
+                        </div>
                     </div>
                 </div>
             `).join('');
@@ -2630,12 +2639,41 @@ async function completeAppointment(id) {
     }
 }
 
-async function resolveInquiry(id) {
+function replyToInquiry(id) {
     const inq = appData.inquiries.find(i => i.id === id);
     if (!inq) return;
 
-    const reply = prompt(`Patient inquiry:\n${inq.question}\n\nType your reply to the patient:`);
-    if (reply === null || !reply.trim()) return;
+    if (!inq.email) {
+        showToast('This inquiry does not have an email address.');
+        return;
+    }
+
+    const gmailWindow = window.open('about:blank', '_blank');
+    if (!gmailWindow) {
+        showToast('Gmail could not be opened. Allow pop-ups and try again.');
+        return;
+    }
+
+    const reply = prompt(`Reply to ${inq.patient} via Gmail:\n\n${inq.question}\n\nType your reply:`);
+    if (reply === null || !reply.trim()) {
+        gmailWindow.close();
+        return;
+    }
+
+    const params = new URLSearchParams({
+        view: 'cm',
+        fs: '1',
+        to: inq.email,
+        su: `Re: ${inq.subject || 'Your inquiry to Baby Dudu Docs'}`,
+        body: reply.trim()
+    });
+    gmailWindow.location.href = `https://mail.google.com/mail/?${params.toString()}`;
+    showToast('Gmail draft opened. Send your reply, then mark the inquiry resolved.');
+}
+
+async function resolveInquiry(id) {
+    const inq = appData.inquiries.find(i => i.id === id);
+    if (!inq || inq.status === 'Responded') return;
 
     try {
         const { error } = await db
@@ -2653,7 +2691,7 @@ async function resolveInquiry(id) {
         );
         showToast(activityError
             ? `Inquiry resolved, but activity logging failed: ${activityError.message}`
-            : 'Reply saved successfully.');
+            : 'Inquiry marked as resolved.');
     } catch (error) {
         console.error('Error resolving inquiry:', error);
         showToast(`Failed to update inquiry: ${error.message}`);

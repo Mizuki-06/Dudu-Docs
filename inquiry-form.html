@@ -36,26 +36,29 @@
     </style>
 </head>
 
-<body class="bg-slate-50 min-h-screen flex items-center justify-center p-4">
+<body class="bg-[#07090f] min-h-screen flex items-center justify-center p-4 text-slate-100">
 
-    <main class="w-full max-w-xl bg-white rounded-3xl shadow-sm border border-slate-200 p-6 sm:p-8">
+    <main class="w-full max-w-2xl bg-[#090a0e] rounded-3xl shadow-sm border border-[#272a33] p-6 sm:p-8">
 
-        <div class="text-center mb-8">
-            <h1 class="text-2xl font-bold text-slate-900">
+        <div class="text-center mb-6 pb-5 border-b border-[#20232b]">
+            <h1 class="text-2xl font-bold text-white">
                 Baby Dudu Docs
             </h1>
 
-            <p class="text-slate-500 mt-2">
+            <p class="text-slate-300 mt-1">
                 Send us your inquiry
+            </p>
+            <p class="text-sm text-slate-400 mt-2">
+                Please complete the form below and our clinic staff will get back to you through email.
             </p>
         </div>
 
-        <form id="inquiry-form" class="space-y-5">
+        <form id="inquiry-form" class="space-y-4">
 
             <div>
                 <label for="patient-name"
-                       class="block text-sm font-semibold text-slate-700 mb-2">
-                    Full Name
+                       class="block text-sm font-semibold text-slate-200 mb-2">
+                    Full Name <span class="text-rose-400">*</span>
                 </label>
 
                 <input
@@ -64,13 +67,31 @@
                     name="patient_name"
                     required
                     maxlength="100"
-                    class="w-full rounded-xl border border-slate-300 px-4 py-3 outline-none focus:ring-2 focus:ring-brand-500"
+                    autocomplete="name"
+                    class="w-full rounded-xl border border-[#292c35] bg-[#08090c] text-slate-100 placeholder:text-slate-500 px-4 py-3 outline-none focus:ring-2 focus:ring-brand-500"
                     placeholder="Enter your full name">
             </div>
 
             <div>
+                <label for="patient-email"
+                       class="block text-sm font-semibold text-slate-200 mb-2">
+                    Email Address <span class="text-rose-400">*</span>
+                </label>
+
+                <input
+                    type="email"
+                    id="patient-email"
+                    name="email"
+                    required
+                    maxlength="254"
+                    autocomplete="email"
+                    class="w-full rounded-xl border border-[#292c35] bg-[#08090c] text-slate-100 placeholder:text-slate-500 px-4 py-3 outline-none focus:ring-2 focus:ring-brand-500"
+                    placeholder="Enter your email address">
+            </div>
+
+            <div>
                 <label for="contact-number"
-                       class="block text-sm font-semibold text-slate-700 mb-2">
+                       class="block text-sm font-semibold text-slate-200 mb-2">
                     Contact Number
                 </label>
 
@@ -78,16 +99,36 @@
                     type="tel"
                     id="contact-number"
                     name="contact_number"
-                    required
                     maxlength="30"
-                    class="w-full rounded-xl border border-slate-300 px-4 py-3 outline-none focus:ring-2 focus:ring-brand-500"
-                    placeholder="09XXXXXXXXX">
+                    autocomplete="tel"
+                    class="w-full rounded-xl border border-[#292c35] bg-[#08090c] text-slate-100 placeholder:text-slate-500 px-4 py-3 outline-none focus:ring-2 focus:ring-brand-500"
+                    placeholder="09XXXXXXXXX (Optional)">
+            </div>
+
+            <div>
+                <label for="inquiry-category"
+                       class="block text-sm font-semibold text-slate-200 mb-2">
+                    Inquiry Category <span class="text-rose-400">*</span>
+                </label>
+
+                <select
+                    id="inquiry-category"
+                    name="category"
+                    required
+                    class="w-full rounded-xl border border-[#292c35] bg-[#08090c] text-slate-100 px-4 py-3 outline-none focus:ring-2 focus:ring-brand-500">
+                    <option value="" disabled selected>Select inquiry category</option>
+                    <option value="Appointment">Appointment</option>
+                    <option value="Medical Question">Medical Question</option>
+                    <option value="Billing">Billing</option>
+                    <option value="Feedback">Feedback</option>
+                    <option value="Other">Other</option>
+                </select>
             </div>
 
             <div>
                 <label for="subject"
-                       class="block text-sm font-semibold text-slate-700 mb-2">
-                    Subject
+                       class="block text-sm font-semibold text-slate-200 mb-2">
+                    Subject <span class="text-rose-400">*</span>
                 </label>
 
                 <input
@@ -96,14 +137,14 @@
                     name="subject"
                     required
                     maxlength="150"
-                    class="w-full rounded-xl border border-slate-300 px-4 py-3 outline-none focus:ring-2 focus:ring-brand-500"
-                    placeholder="Inquiry subject">
+                    class="w-full rounded-xl border border-[#292c35] bg-[#08090c] text-slate-100 placeholder:text-slate-500 px-4 py-3 outline-none focus:ring-2 focus:ring-brand-500"
+                    placeholder="Enter inquiry subject">
             </div>
 
             <div>
                 <label for="message"
-                       class="block text-sm font-semibold text-slate-700 mb-2">
-                    Message
+                       class="block text-sm font-semibold text-slate-200 mb-2">
+                    Message <span class="text-rose-400">*</span>
                 </label>
 
                 <textarea
@@ -112,14 +153,32 @@
                     required
                     maxlength="3000"
                     rows="5"
-                    class="w-full rounded-xl border border-slate-300 px-4 py-3 outline-none focus:ring-2 focus:ring-brand-500 resize-y"
+                    class="w-full rounded-xl border border-[#292c35] bg-[#08090c] text-slate-100 placeholder:text-slate-500 px-4 py-3 outline-none focus:ring-2 focus:ring-brand-500 resize-y"
                     placeholder="Write your inquiry here..."></textarea>
             </div>
+
+            <fieldset class="space-y-3 pt-2">
+                <legend class="text-sm font-bold text-slate-100">Privacy and Consent</legend>
+                <p class="text-xs text-slate-400">
+                    Your information will be used to process and respond to your inquiry.
+                    Please review our
+                    <a href="./privacy-notice.html" target="_blank" rel="noopener" class="text-blue-400 underline hover:text-blue-300">Privacy Notice</a>.
+                </p>
+                <label for="privacy-consent" class="flex items-start gap-2 text-xs text-slate-300">
+                    <input
+                        type="checkbox"
+                        id="privacy-consent"
+                        name="privacy_consent"
+                        required
+                        class="mt-0.5 h-4 w-4 rounded border-[#40434d] bg-[#08090c] text-brand-600 focus:ring-brand-500">
+                    <span>I agree to the collection and processing of my information.</span>
+                </label>
+            </fieldset>
 
             <button
                 type="submit"
                 id="submit-button"
-                class="w-full bg-brand-600 hover:bg-brand-700 text-white font-semibold rounded-xl py-3 transition">
+                class="w-full bg-[#4563e9] hover:bg-[#3855d8] text-white font-semibold rounded-xl py-3 transition">
                 Submit Inquiry
             </button>
 
@@ -131,9 +190,7 @@
         </form>
     </main>
 
-    <!-- Supabase client -->
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-
     <script src="supabaseClient.js"></script>
 
     <script>
@@ -146,12 +203,15 @@
 
             const patientName = document.getElementById('patient-name').value.trim();
             const contactNumber = document.getElementById('contact-number').value.trim();
+            const patientEmail = document.getElementById('patient-email').value.trim();
+            const inquiryCategory = document.getElementById('inquiry-category').value;
             const subject = document.getElementById('subject').value.trim();
             const message = document.getElementById('message').value.trim();
+            const privacyConsent = document.getElementById('privacy-consent').checked;
 
-            if (!patientName || !contactNumber || !subject || !message) {
+            if (!patientName || !patientEmail || !inquiryCategory || !subject || !message || !privacyConsent) {
                 formMessage.textContent = 'Please complete all fields.';
-                formMessage.className = 'text-sm text-center text-red-600';
+                formMessage.className = 'text-sm text-center text-rose-400';
                 return;
             }
 
@@ -164,10 +224,10 @@
                     .from('inquiries')
                     .insert({
                         patient_name: patientName,
-                        contact_number: contactNumber,
-                        email: null,
+                        contact_number: contactNumber || null,
+                        email: patientEmail,
                         patient_id: null,
-                        subject: subject,
+                        subject: `[${inquiryCategory}] ${subject}`,
                         message: message,
                         status: 'Pending',
                         source: 'web'
@@ -176,21 +236,16 @@
                 if (error) throw error;
 
                 form.reset();
-
                 formMessage.textContent =
-                    'Your inquiry has been submitted successfully!';
-
+                    'Your inquiry was submitted successfully. Our staff will reply by email.';
                 formMessage.className =
-                    'text-sm text-center text-emerald-600';
-
+                    'text-sm text-center text-emerald-400';
             } catch (error) {
                 console.error('Inquiry submission error:', error);
-
                 formMessage.textContent =
                     'Unable to submit your inquiry. Please try again.';
-
                 formMessage.className =
-                    'text-sm text-center text-red-600';
+                    'text-sm text-center text-rose-400';
             } finally {
                 submitButton.disabled = false;
                 submitButton.textContent = 'Submit Inquiry';
