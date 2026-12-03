@@ -111,16 +111,114 @@
             <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
                 <div>
                     <h1 class="text-2xl font-bold text-slate-900">Staff & Practitioner Management</h1>
-                    <p class="text-slate-500 text-sm">Manage doctor schedules, roles, and system user privileges.</p>
+                    <p class="text-slate-500 text-sm">Browse staff profiles, availability, and account status.</p>
                 </div>
             </div>
 
-            <!-- Staff Grid Cards -->
-            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6" id="staff-grid-container">
+            <div class="staff-directory-toolbar">
+                <label class="staff-search">
+                    <i data-lucide="search" aria-hidden="true"></i>
+                    <span class="sr-only">Search practitioners</span>
+                    <input id="staff-search-input" type="search" placeholder="Search practitioners..." autocomplete="off">
+                </label>
+                <button id="staff-filter-toggle" type="button" class="staff-filter-toggle" aria-expanded="false" aria-controls="staff-filter-panel">
+                    <i data-lucide="sliders-horizontal" aria-hidden="true"></i>
+                    <span>Filter</span>
+                </button>
+                <div id="staff-filter-panel" class="staff-filter-panel" hidden>
+                    <div class="staff-filter-group" role="group" aria-label="Filter by staff type">
+                        <span class="staff-filter-label">Staff type</span>
+                        <button type="button" data-staff-role-filter="all" aria-pressed="true" class="staff-filter-chip is-selected">All Staff</button>
+                        <button type="button" data-staff-role-filter="doctors" aria-pressed="false" class="staff-filter-chip">Doctors</button>
+                    </div>
+                    <div class="staff-filter-group" role="group" aria-label="Filter by account status">
+                        <span class="staff-filter-label">Account status</span>
+                        <button type="button" data-staff-status-filter="all" aria-pressed="true" class="staff-filter-chip is-selected">All</button>
+                        <button type="button" data-staff-status-filter="active" aria-pressed="false" class="staff-filter-chip">Active</button>
+                        <button type="button" data-staff-status-filter="inactive" aria-pressed="false" class="staff-filter-chip">Inactive</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Staff cards are populated from the existing staff and availability records. -->
+            <div class="staff-directory-grid" id="staff-grid-container" aria-live="polite">
                 <!-- Populated dynamically via JS -->
             </div>
         </section>
     </main>
+    <div id="staff-schedule-dialog" class="staff-schedule-overlay" role="dialog" aria-modal="true" aria-labelledby="staff-schedule-title" aria-hidden="true" hidden>
+        <div class="staff-schedule-dialog">
+            <div class="staff-schedule-dialog-header">
+                <div>
+                    <p class="staff-schedule-eyebrow">Practitioner availability</p>
+                    <h2 id="staff-schedule-title" class="staff-schedule-title">Weekly schedule</h2>
+                </div>
+                <button type="button" id="staff-schedule-close" class="staff-icon-button" aria-label="Close schedule">
+                    <i data-lucide="x" aria-hidden="true"></i>
+                </button>
+            </div>
+            <div id="staff-schedule-content" class="staff-schedule-content"></div>
+        </div>
+    </div>
+    <div id="staff-schedule-editor" class="staff-schedule-overlay" role="dialog" aria-modal="true" aria-labelledby="staff-schedule-editor-title" aria-hidden="true" hidden>
+        <div class="staff-schedule-dialog staff-schedule-editor-dialog">
+            <div class="staff-schedule-dialog-header">
+                <div>
+                    <p class="staff-schedule-eyebrow">Manage availability</p>
+                    <h2 id="staff-schedule-editor-title" class="staff-schedule-title">Edit schedule</h2>
+                </div>
+                <button type="button" id="staff-schedule-editor-close" class="staff-icon-button" aria-label="Close schedule editor">
+                    <i data-lucide="x" aria-hidden="true"></i>
+                </button>
+            </div>
+            <div class="staff-schedule-editor-body">
+                <div id="staff-schedule-editor-message" class="staff-schedule-editor-message" role="alert" hidden></div>
+                <div id="staff-schedule-editor-list" class="staff-schedule-editor-list"></div>
+                <button type="button" id="staff-schedule-add-entry" class="staff-action-secondary staff-schedule-add-entry">
+                    <i data-lucide="plus" aria-hidden="true"></i>Add availability
+                </button>
+                <form id="staff-schedule-editor-form" class="staff-schedule-editor-form" hidden>
+                    <h3 id="staff-schedule-editor-form-title">Add availability</h3>
+                    <label class="staff-editor-field">
+                        <span>Day</span>
+                        <select id="staff-editor-day">
+                            <option value="">By appointment (no specific day)</option>
+                            <option>Monday</option>
+                            <option>Tuesday</option>
+                            <option>Wednesday</option>
+                            <option>Thursday</option>
+                            <option>Friday</option>
+                            <option>Saturday</option>
+                            <option>Sunday</option>
+                        </select>
+                    </label>
+                    <div class="staff-editor-time-fields">
+                        <label class="staff-editor-field">
+                            <span>Start time</span>
+                            <input id="staff-editor-start-time" type="time" required>
+                        </label>
+                        <label class="staff-editor-field">
+                            <span>End time</span>
+                            <input id="staff-editor-end-time" type="time" required>
+                        </label>
+                    </div>
+                    <label class="staff-editor-field">
+                        <span>Schedule type</span>
+                        <select id="staff-editor-type">
+                            <option value="regular">Regular</option>
+                            <option value="on_call">On-call</option>
+                            <option value="by_appointment">By appointment</option>
+                        </select>
+                    </label>
+                    <p id="staff-schedule-editor-form-error" class="staff-schedule-editor-form-error" role="alert" hidden></p>
+                    <div class="staff-schedule-editor-actions">
+                        <button type="button" id="staff-schedule-editor-cancel" class="staff-action-secondary">Cancel</button>
+                        <button type="submit" id="staff-schedule-editor-save" class="staff-action-primary">Save schedule</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
     <!-- TOAST NOTIFICATION BANNER -->
     <div id="toast" role="status" aria-live="polite" class="fixed bottom-5 right-5 z-50 transform translate-y-20 opacity-0 transition-all duration-300 bg-slate-900 text-white px-5 py-3 rounded-2xl shadow-2xl flex items-center gap-3 text-xs font-semibold pointer-events-none">
         <i data-lucide="check-circle-2" class="w-5 h-5 text-emerald-400"></i>

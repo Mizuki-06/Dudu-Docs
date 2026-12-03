@@ -1,6 +1,7 @@
 // --- 1. GLOBAL STATE INITIALIZATION ---
 let appData = {
     doctors: [],
+    staffDirectory: [],
     staffAvailability: [],
     patients: [],
     appointments: [],
@@ -10,10 +11,12 @@ let appData = {
     patientsError: '',
     appointmentsError: '',
     doctorsError: '',
+    staffDirectoryError: '',
     staffAvailabilityError: '',
     patientsLoading: false,
     appointmentsLoading: false
 };
+let staffDirectoryFilters = { role: 'all', status: 'all' };
 let currentUserRole = '';
 let currentAuthUser = null;
 let currentStaff = null;
@@ -217,14 +220,18 @@ function renderCurrentUserProfile() {
                 image.className = 'w-full h-full object-cover';
                 element.appendChild(image);
             } else {
-                element.textContent = profile.name
-                    .split(/\s+/)
-                    .filter(Boolean)
-                    .slice(0, 2)
-                    .map(part => part.charAt(0).toUpperCase())
-                    .join('');
+                element.textContent = getInitials(profile.name);
             }
         });
+}
+
+function getInitials(name) {
+    return String(name || '')
+        .split(/\s+/)
+        .filter(Boolean)
+        .slice(0, 2)
+        .map(part => part.charAt(0).toUpperCase())
+        .join('');
 }
 
 function canManagePatients() {
@@ -395,28 +402,38 @@ async function hasAppointmentTimeConflict(staffId, date, startTime, endTime, exc
 async function fetchStaffRecords() {
     const { data, error } = await db
         .from('staff')
-        .select('staff_id, full_name, specialization, role')
+        .select('staff_id, full_name, specialization, role, status')
         .order('full_name', { ascending: true });
     
     if (error) {
         console.error('Error fetching staff:', error);
         appData.doctorsError = error.message || 'Could not load doctors.';
+        appData.staffDirectory = [];
         return [];
     }
     appData.doctorsError = '';
-    return (data || [])
+    appData.staffDirectory = (data || []).map(s => ({
+        id: s.staff_id,
+        staff_id: s.staff_id,
+        name: s.full_name,
+        specialty: s.specialization || '',
+        role: String(s.role || '').trim().toLowerCase(),
+        status: String(s.status || '').trim().toLowerCase()
+    }));
+    return appData.staffDirectory
         .filter(s => {
             const role = String(s.role || '').trim().toLowerCase();
-            return role ? role === 'doctor' || role === 'physician' : Boolean(String(s.specialization || '').trim());
+            return role ? role === 'doctor' || role === 'physician' : Boolean(String(s.specialty || '').trim());
         })
         .map(s => ({
             id: s.staff_id,
             staff_id: s.staff_id,
-            name: s.full_name,
-            specialty: s.specialization || s.role || 'General Practitioner',
-            services: getDoctorServices({ specialty: s.specialization }),
+            name: s.name,
+            specialty: s.specialty || s.role || 'General Practitioner',
+            services: getDoctorServices({ specialty: s.specialty }),
             time: 'By Appointment',
-            avatar: './images/babydududocslogo.jpg'
+            avatar: './images/babydududocslogo.jpg',
+            status: s.status
         }));
 }
 
@@ -436,6 +453,35 @@ async function fetchStaffAvailability() {
 
     appData.staffAvailabilityError = '';
     return data || [];
+}
+
+async function fetchManagedStaffDirectory() {
+    const { data, error } = await db.functions.invoke('admin-profiles', {
+        body: { action: 'list' }
+    });
+
+    if (error) {
+        console.error('Error fetching managed staff profiles:', error);
+        appData.staffDirectory = [];
+        appData.staffDirectoryError = error.message || 'Could not load staff profiles.';
+        return;
+    }
+
+    if (!Array.isArray(data?.profiles)) {
+        appData.staffDirectory = [];
+        appData.staffDirectoryError = 'The staff profile service returned invalid data.';
+        return;
+    }
+
+    appData.staffDirectory = data.profiles.map(profile => ({
+        id: profile.staff_id,
+        staff_id: profile.staff_id,
+        name: profile.full_name,
+        specialty: profile.specialization || '',
+        role: String(profile.role || '').trim().toLowerCase(),
+        status: String(profile.status || '').trim().toLowerCase()
+    }));
+    appData.staffDirectoryError = '';
 }
 
 async function fetchPatients() {
@@ -641,6 +687,10 @@ async function loadAllDatabaseRecords() {
         appData.inquiries = inquiriesRes;
         console.log('Inquiries loaded:', appData.inquiries);
         appData.activities = activitiesRes;
+        appData.staffDirectoryError = '';
+        if (document.body.dataset.page === 'staff' && currentUserRole === 'admin') {
+            await fetchManagedStaffDirectory();
+        }
 
         // Fetch appointments after doctors and patients exist for fallback resolution
         try {
@@ -729,7 +779,7 @@ function renderDoctorSidebar() {
 
     container.innerHTML = appData.doctors.map(doc => `
         <article class="doctor-schedule-item">
-            <img src="${doc.avatar}" alt="" class="doctor-schedule-avatar" loading="lazy">
+            <div class="doctor-schedule-avatar" aria-hidden="true">${escapeHtml(getInitials(doc.name))}</div>
             <div class="doctor-schedule-info">
                 <p class="doctor-schedule-name">${escapeHtml(doc.name)}</p>
                 <p class="doctor-schedule-specialty">${escapeHtml(doc.specialty)}</p>
@@ -748,60 +798,524 @@ function renderStaffDirectory() {
     if (!container) return;
 
     const availabilityError = appData.staffAvailabilityError
-        ? `<p class="col-span-full rounded-2xl border border-rose-200 bg-rose-50 p-5 text-sm text-rose-700" role="alert">Could not load staff availability: ${escapeHtml(appData.staffAvailabilityError)}</p>`
+        ? `<p class="staff-directory-message staff-directory-error" role="alert">Could not load staff availability: ${escapeHtml(appData.staffAvailabilityError)}</p>`
         : '';
 
-    if (appData.doctorsError) {
-        container.innerHTML = `${availabilityError}<p class="col-span-full rounded-2xl border border-rose-200 bg-rose-50 p-5 text-sm text-rose-700" role="alert">Could not load staff: ${escapeHtml(appData.doctorsError)}</p>`;
+    if (appData.staffDirectoryError) {
+        container.innerHTML = `${availabilityError}<p class="staff-directory-message staff-directory-error" role="alert">Could not load staff profiles: ${escapeHtml(appData.staffDirectoryError)}</p>`;
         return;
     }
 
-    if (!appData.doctors.length) {
-        container.innerHTML = `${availabilityError}<p class="col-span-full rounded-2xl border border-slate-200 bg-white p-5 text-sm text-slate-500">No staff records found.</p>`;
+    if (appData.doctorsError) {
+        container.innerHTML = `${availabilityError}<p class="staff-directory-message staff-directory-error" role="alert">Could not load staff: ${escapeHtml(appData.doctorsError)}</p>`;
+        return;
+    }
+
+    const searchQuery = (document.getElementById('staff-search-input')?.value || '').trim().toLowerCase();
+    const staffRecords = appData.staffDirectory || [];
+    if (!staffRecords.length) {
+        container.innerHTML = `${availabilityError}<p class="staff-directory-message">No staff records found.</p>`;
         return;
     }
 
     const weekdays = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
-    container.innerHTML = `${availabilityError}${appData.doctors.map(staff => {
+    const visibleStaff = staffRecords.filter(staff => {
+        const role = String(staff.role || '').toLowerCase();
+        const isDoctor = role === 'doctor' || role === 'physician';
+        const status = String(staff.status || '').toLowerCase();
+        const matchesRole = staffDirectoryFilters.role !== 'doctors' || isDoctor;
+        const matchesStatus = staffDirectoryFilters.status === 'all' || status === staffDirectoryFilters.status;
+        const searchableText = `${staff.name || ''} ${staff.specialty || ''} ${staff.role || ''}`.toLowerCase();
+        return matchesRole && matchesStatus && (!searchQuery || searchableText.includes(searchQuery));
+    });
+
+    if (!visibleStaff.length) {
+        container.innerHTML = `${availabilityError}<p class="staff-directory-message">No staff match your search or filters.</p>`;
+        return;
+    }
+
+    container.innerHTML = `${availabilityError}${visibleStaff.map(staff => {
         const staffAvailability = appData.staffAvailability
             .filter(row => String(row.staff_id) === String(staff.staff_id))
             .sort((a, b) =>
-                weekdays.indexOf(a.day_of_week) - weekdays.indexOf(b.day_of_week) ||
+                weekdaySortIndex(a.day_of_week, weekdays) - weekdaySortIndex(b.day_of_week, weekdays) ||
                 String(a.start_time).localeCompare(String(b.start_time))
             );
         const availabilityContent = appData.staffAvailabilityError
-            ? '<p class="text-sm text-rose-600">Schedule unavailable.</p>'
+            ? '<p class="staff-availability-empty staff-availability-error">Schedule unavailable.</p>'
             : staffAvailability.length
-                ? `<ul class="mt-2 space-y-1">${staffAvailability.map(row => `
-                    <li class="flex flex-wrap items-center justify-between gap-2 text-sm text-slate-600">
-                        <span class="flex items-center gap-2">
-                            <span>${escapeHtml(row.day_of_week)}</span>
-                            <span class="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-medium text-slate-500">${escapeHtml(row.schedule_type || 'regular')}</span>
-                        </span>
-                        <span>${escapeHtml(formatTimeString(row.start_time))} - ${escapeHtml(formatTimeString(row.end_time))}</span>
-                    </li>
-                `).join('')}</ul>`
-                : '<p class="mt-2 text-sm text-slate-500">No availability scheduled.</p>';
+                ? renderAvailabilitySummary(staffAvailability, weekdays)
+                : '<p class="staff-availability-empty">No availability scheduled.</p>';
+        const status = String(staff.status || '').trim().toLowerCase();
+        const statusLabel = status === 'active' ? 'Active' : status === 'inactive' ? 'Inactive' : 'Unknown';
+        const roleLabel = staff.role ? staff.role.replace(/_/g, ' ') : 'Staff';
+        const role = String(staff.role || '').toLowerCase();
+        const isDoctor = role === 'doctor' || role === 'physician';
 
         return `
-            <article class="rounded-3xl border border-slate-200/80 bg-white p-6 shadow-sm">
-                <div class="flex items-start gap-4">
-                    <div class="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-brand-100 text-brand-700">
-                        <i data-lucide="user-round" class="h-6 w-6" aria-hidden="true"></i>
+            <article class="staff-practitioner-card">
+                <div class="staff-card-header">
+                    <div class="staff-profile-initials" aria-hidden="true">${escapeHtml(getInitials(staff.name || ''))}</div>
+                    <div class="staff-card-identity">
+                        <h2>${escapeHtml(staff.name || 'Unnamed staff member')}</h2>
+                        <p>${escapeHtml(staff.specialty || (isDoctor ? 'General Practitioner' : 'No specialization listed'))}</p>
                     </div>
-                    <div class="min-w-0">
-                        <h2 class="truncate font-bold text-slate-900">${escapeHtml(staff.name || 'Unnamed staff member')}</h2>
-                        <p class="mt-1 text-sm text-slate-500">${escapeHtml(staff.specialty || 'General Practitioner')}</p>
-                    </div>
+                    <span class="staff-status-badge staff-status-${escapeHtml(status || 'unknown')}">${statusLabel}</span>
                 </div>
-                <div class="mt-5 border-t border-slate-100 pt-4">
-                    <h3 class="text-xs font-semibold uppercase tracking-wide text-slate-500">Availability</h3>
+                <div class="staff-card-role">${escapeHtml(roleLabel)}</div>
+                <section class="staff-card-availability" aria-label="Availability">
+                    <h3><i data-lucide="calendar-clock" aria-hidden="true"></i>Availability</h3>
                     ${availabilityContent}
+                </section>
+                <div class="staff-card-actions">
+                    <button type="button" class="staff-action-primary" data-view-schedule="${escapeHtml(staff.staff_id)}">
+                        <i data-lucide="calendar-days" aria-hidden="true"></i>View Schedule
+                    </button>
+                    ${currentUserRole === 'admin' && isDoctor ? `
+                        <button type="button" class="staff-action-secondary" data-edit-schedule="${escapeHtml(staff.staff_id)}" aria-label="Edit schedule for ${escapeHtml(staff.name || 'staff profile')}">
+                            <i data-lucide="pencil" aria-hidden="true"></i>Edit
+                        </button>
+                    ` : ''}
                 </div>
             </article>
         `;
     }).join('')}`;
     if (window.lucide) lucide.createIcons();
+}
+
+function weekdaySortIndex(day, weekdays) {
+    const index = weekdays.indexOf(String(day || ''));
+    return index === -1 ? weekdays.length : index;
+}
+
+function formatScheduleType(scheduleType) {
+    return String(scheduleType || 'regular')
+        .replace(/[_-]+/g, ' ')
+        .replace(/\b\w/g, character => character.toUpperCase());
+}
+
+function formatConsecutiveDays(days, weekdays) {
+    const sortedDays = [...days].sort((a, b) =>
+        weekdaySortIndex(a, weekdays) - weekdaySortIndex(b, weekdays)
+    );
+    const ranges = [];
+    let rangeStart = null;
+    let previousIndex = null;
+    let previousDay = null;
+
+    sortedDays.forEach(day => {
+        const index = weekdaySortIndex(day, weekdays);
+        if (rangeStart === null) {
+            rangeStart = day;
+        } else if (index !== previousIndex + 1) {
+            ranges.push(rangeStart === previousDay ? rangeStart : `${rangeStart} – ${previousDay}`);
+            rangeStart = day;
+        }
+        previousIndex = index;
+        previousDay = day;
+    });
+    if (rangeStart !== null) {
+        ranges.push(rangeStart === previousDay ? rangeStart : `${rangeStart} – ${previousDay}`);
+    }
+    return ranges.join(', ');
+}
+
+function renderAvailabilitySummary(rows, weekdays) {
+    const typeGroups = new Map();
+    rows.forEach(row => {
+        const scheduleType = String(row.schedule_type || 'regular').trim().toLowerCase();
+        const day = String(row.day_of_week || '');
+        const timeRange = row.start_time
+            ? formatTimeRange(row.start_time, row.end_time)
+            : 'Time not specified';
+        if (!typeGroups.has(scheduleType)) typeGroups.set(scheduleType, new Map());
+        const dayGroups = typeGroups.get(scheduleType);
+        const summaryDay = day || 'By appointment';
+        if (!dayGroups.has(summaryDay)) dayGroups.set(summaryDay, new Set());
+        dayGroups.get(summaryDay).add(timeRange);
+    });
+
+    return `<div class="staff-availability-groups">${Array.from(typeGroups, ([scheduleType, dayGroups]) => {
+        const timePatterns = new Map();
+        dayGroups.forEach((timeRanges, day) => {
+            const sortedTimes = Array.from(timeRanges).sort();
+            const key = sortedTimes.join('|');
+            if (!timePatterns.has(key)) timePatterns.set(key, { days: [], times: sortedTimes });
+            timePatterns.get(key).days.push(day);
+        });
+        const patterns = Array.from(timePatterns.values())
+            .sort((a, b) => weekdaySortIndex(a.days[0], weekdays) - weekdaySortIndex(b.days[0], weekdays));
+        return `
+            <div class="staff-availability-group">
+                <span class="staff-schedule-type">${escapeHtml(formatScheduleType(scheduleType))}</span>
+                ${patterns.map(pattern => `
+                    <p class="staff-availability-line">
+                        <span>${escapeHtml(formatConsecutiveDays(pattern.days, weekdays))}</span>
+                        <span>${pattern.times.map(escapeHtml).join('<br>')}</span>
+                    </p>
+                `).join('')}
+            </div>
+        `;
+    }).join('')}</div>`;
+}
+
+let lastStaffScheduleTrigger = null;
+let lastStaffEditorTrigger = null;
+let activeStaffScheduleEditorId = null;
+let activeStaffEditingAvailabilityId = null;
+
+function showStaffSchedule(staffId) {
+    const dialog = document.getElementById('staff-schedule-dialog');
+    const title = document.getElementById('staff-schedule-title');
+    const content = document.getElementById('staff-schedule-content');
+    const staff = (appData.staffDirectory || []).find(item => String(item.staff_id) === String(staffId));
+    if (!dialog || !title || !content || !staff) return;
+
+    title.textContent = `${staff.name || 'Staff member'} schedule`;
+    const weekdays = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
+    const rows = appData.staffAvailability
+        .filter(row => String(row.staff_id) === String(staffId))
+        .sort((a, b) =>
+            weekdaySortIndex(a.day_of_week, weekdays) - weekdaySortIndex(b.day_of_week, weekdays) ||
+            String(a.start_time).localeCompare(String(b.start_time))
+        );
+
+    if (appData.staffAvailabilityError) {
+        content.innerHTML = `<p class="staff-schedule-empty staff-availability-error">Could not load this schedule: ${escapeHtml(appData.staffAvailabilityError)}</p>`;
+    } else if (!rows.length) {
+        content.innerHTML = '<p class="staff-schedule-empty">No availability scheduled.</p>';
+    } else {
+        const groupedDays = new Map();
+        rows.forEach(row => {
+            const day = String(row.day_of_week || 'By appointment');
+            if (!groupedDays.has(day)) groupedDays.set(day, []);
+            groupedDays.get(day).push(row);
+        });
+        content.innerHTML = Array.from(groupedDays, ([day, dayRows]) => `
+            <section class="staff-schedule-day">
+                <h3>${escapeHtml(day)}</h3>
+                <ul>
+                    ${dayRows.map(row => `
+                        <li>
+                            <span class="staff-schedule-type">${escapeHtml(formatScheduleType(row.schedule_type))}</span>
+                            <span>${escapeHtml(row.start_time ? formatTimeRange(row.start_time, row.end_time) : 'Time not specified')}</span>
+                        </li>
+                    `).join('')}
+                </ul>
+            </section>
+        `).join('');
+    }
+
+    lastStaffScheduleTrigger = document.activeElement;
+    dialog.hidden = false;
+    dialog.setAttribute('aria-hidden', 'false');
+    document.getElementById('staff-schedule-close')?.focus();
+    if (window.lucide) lucide.createIcons();
+}
+
+function closeStaffSchedule() {
+    const dialog = document.getElementById('staff-schedule-dialog');
+    if (!dialog || dialog.hidden) return;
+    dialog.hidden = true;
+    dialog.setAttribute('aria-hidden', 'true');
+    lastStaffScheduleTrigger?.focus();
+}
+
+function renderStaffAvailabilityEditorList(staffId) {
+    const list = document.getElementById('staff-schedule-editor-list');
+    if (!list) return;
+
+    const weekdays = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
+    const rows = appData.staffAvailability
+        .filter(row => String(row.staff_id) === String(staffId))
+        .sort((a, b) =>
+            weekdaySortIndex(a.day_of_week, weekdays) - weekdaySortIndex(b.day_of_week, weekdays) ||
+            String(a.start_time).localeCompare(String(b.start_time))
+        );
+
+    if (!rows.length) {
+        list.innerHTML = '<p class="staff-schedule-empty">No availability yet. Add a schedule to get started.</p>';
+        return;
+    }
+
+    list.innerHTML = rows.map(row => `
+        <article class="staff-editor-entry">
+            <div class="staff-editor-entry-info">
+                <span class="staff-editor-entry-title">${escapeHtml(row.day_of_week || 'By appointment')} · ${escapeHtml(formatScheduleType(row.schedule_type))}</span>
+                <span class="staff-editor-entry-detail">${escapeHtml(row.start_time ? formatTimeRange(row.start_time, row.end_time) : 'Time not specified')}</span>
+            </div>
+            <div class="staff-editor-entry-actions">
+                <button type="button" data-edit-availability="${escapeHtml(row.availability_id)}">Edit</button>
+                <button type="button" class="staff-editor-delete" data-delete-availability="${escapeHtml(row.availability_id)}">Delete</button>
+            </div>
+        </article>
+    `).join('');
+}
+
+function showStaffScheduleEditorMessage(message) {
+    const element = document.getElementById('staff-schedule-editor-message');
+    if (!element) return;
+    element.textContent = message;
+    element.hidden = false;
+}
+
+function clearStaffScheduleEditorMessages() {
+    const message = document.getElementById('staff-schedule-editor-message');
+    const formError = document.getElementById('staff-schedule-editor-form-error');
+    if (message) {
+        message.textContent = '';
+        message.hidden = true;
+    }
+    if (formError) {
+        formError.textContent = '';
+        formError.hidden = true;
+    }
+}
+
+function setStaffAvailabilityEditorForm({ availabilityId = null, row = null } = {}) {
+    const form = document.getElementById('staff-schedule-editor-form');
+    const title = document.getElementById('staff-schedule-editor-form-title');
+    const saveButton = document.getElementById('staff-schedule-editor-save');
+    if (!form || !title || !saveButton) return;
+
+    clearStaffScheduleEditorMessages();
+    form.reset();
+    activeStaffEditingAvailabilityId = availabilityId;
+    title.textContent = availabilityId ? 'Edit availability' : 'Add availability';
+    saveButton.textContent = availabilityId ? 'Save changes' : 'Save schedule';
+    document.getElementById('staff-editor-day').value = row?.day_of_week || '';
+    document.getElementById('staff-editor-start-time').value = row?.start_time
+        ? String(row.start_time).slice(0, 5)
+        : '';
+    document.getElementById('staff-editor-end-time').value = row?.end_time
+        ? String(row.end_time).slice(0, 5)
+        : '';
+    document.getElementById('staff-editor-type').value = row?.schedule_type || 'regular';
+    form.hidden = false;
+    document.getElementById('staff-editor-day')?.focus();
+}
+
+function openStaffScheduleEditor(staffId) {
+    if (currentUserRole !== 'admin') {
+        showToast('Only administrators can edit practitioner schedules.');
+        return;
+    }
+
+    const staff = (appData.staffDirectory || []).find(item => String(item.staff_id) === String(staffId));
+    if (!staff || !['doctor', 'physician'].includes(String(staff.role || '').toLowerCase())) {
+        showToast('A practitioner schedule could not be found.');
+        return;
+    }
+
+    const dialog = document.getElementById('staff-schedule-editor');
+    const title = document.getElementById('staff-schedule-editor-title');
+    if (!dialog || !title) return;
+
+    activeStaffScheduleEditorId = staffId;
+    title.textContent = `Edit ${staff.name || 'practitioner'} schedule`;
+    document.getElementById('staff-schedule-editor-form').hidden = true;
+    clearStaffScheduleEditorMessages();
+    renderStaffAvailabilityEditorList(staffId);
+    if (appData.staffAvailabilityError) {
+        showStaffScheduleEditorMessage(`Could not load schedules: ${appData.staffAvailabilityError}`);
+    }
+    lastStaffEditorTrigger = document.activeElement;
+    dialog.hidden = false;
+    dialog.setAttribute('aria-hidden', 'false');
+    document.getElementById('staff-schedule-editor-close')?.focus();
+    if (window.lucide) lucide.createIcons();
+}
+
+async function saveStaffAvailability(event) {
+    event.preventDefault();
+    if (currentUserRole !== 'admin' || !activeStaffScheduleEditorId) {
+        showStaffScheduleEditorMessage('Only administrators can edit practitioner schedules.');
+        return;
+    }
+
+    const formError = document.getElementById('staff-schedule-editor-form-error');
+    const saveButton = document.getElementById('staff-schedule-editor-save');
+    const dayOfWeek = document.getElementById('staff-editor-day').value || null;
+    const startTime = document.getElementById('staff-editor-start-time').value;
+    const endTime = document.getElementById('staff-editor-end-time').value;
+    const scheduleType = document.getElementById('staff-editor-type').value;
+
+    if (!startTime || !endTime || startTime >= endTime) {
+        formError.textContent = 'Enter a valid start and end time. The end time must be later.';
+        formError.hidden = false;
+        return;
+    }
+
+    clearStaffScheduleEditorMessages();
+    saveButton.disabled = true;
+    try {
+        const values = {
+            staff_id: activeStaffScheduleEditorId,
+            day_of_week: dayOfWeek,
+            start_time: startTime,
+            end_time: endTime,
+            schedule_type: scheduleType
+        };
+        let savedRow;
+        if (activeStaffEditingAvailabilityId) {
+            const { data, error } = await db
+                .from('staff_availability')
+                .update(values)
+                .eq('availability_id', activeStaffEditingAvailabilityId)
+                .eq('staff_id', activeStaffScheduleEditorId)
+                .select('availability_id, staff_id, day_of_week, start_time, end_time, schedule_type')
+                .maybeSingle();
+            if (error) throw error;
+            if (!data) throw new Error('This schedule entry no longer exists. Refresh and try again.');
+            savedRow = data;
+            appData.staffAvailability = appData.staffAvailability.map(row =>
+                String(row.availability_id) === String(savedRow.availability_id) ? savedRow : row
+            );
+        } else {
+            const { data, error } = await db
+                .from('staff_availability')
+                .insert(values)
+                .select('availability_id, staff_id, day_of_week, start_time, end_time, schedule_type')
+                .single();
+            if (error) throw error;
+            savedRow = data;
+            appData.staffAvailability.push(savedRow);
+        }
+
+        appData.staffAvailabilityError = '';
+        document.getElementById('staff-schedule-editor-form').hidden = true;
+        activeStaffEditingAvailabilityId = null;
+        renderStaffAvailabilityEditorList(activeStaffScheduleEditorId);
+        renderStaffDirectory();
+        showToast('Schedule saved successfully.');
+    } catch (error) {
+        console.error('Could not save practitioner availability:', error);
+        formError.textContent = `Could not save schedule: ${error.message || 'Please try again.'}`;
+        formError.hidden = false;
+    } finally {
+        saveButton.disabled = false;
+    }
+}
+
+async function deleteStaffAvailability(availabilityId) {
+    if (currentUserRole !== 'admin' || !activeStaffScheduleEditorId) {
+        showStaffScheduleEditorMessage('Only administrators can edit practitioner schedules.');
+        return;
+    }
+    if (!window.confirm('Delete this availability entry?')) return;
+
+    try {
+        const { data, error } = await db
+            .from('staff_availability')
+            .delete()
+            .eq('availability_id', availabilityId)
+            .eq('staff_id', activeStaffScheduleEditorId)
+            .select('availability_id')
+            .maybeSingle();
+        if (error) throw error;
+        if (!data) throw new Error('This schedule entry could not be found. Refresh and try again.');
+
+        appData.staffAvailability = appData.staffAvailability.filter(
+            row => String(row.availability_id) !== String(availabilityId)
+        );
+        renderStaffAvailabilityEditorList(activeStaffScheduleEditorId);
+        renderStaffDirectory();
+        showToast('Schedule entry deleted.');
+    } catch (error) {
+        console.error('Could not delete practitioner availability:', error);
+        showStaffScheduleEditorMessage(`Could not delete schedule: ${error.message || 'Please try again.'}`);
+    }
+}
+
+function closeStaffScheduleEditor() {
+    const dialog = document.getElementById('staff-schedule-editor');
+    if (!dialog || dialog.hidden) return;
+    dialog.hidden = true;
+    dialog.setAttribute('aria-hidden', 'true');
+    document.getElementById('staff-schedule-editor-form').hidden = true;
+    activeStaffEditingAvailabilityId = null;
+    lastStaffEditorTrigger?.focus();
+}
+
+function initializeStaffDirectoryControls() {
+    const searchInput = document.getElementById('staff-search-input');
+    const filterToggle = document.getElementById('staff-filter-toggle');
+    const filterPanel = document.getElementById('staff-filter-panel');
+    const container = document.getElementById('staff-grid-container');
+    const dialog = document.getElementById('staff-schedule-dialog');
+    const editorDialog = document.getElementById('staff-schedule-editor');
+    const editorForm = document.getElementById('staff-schedule-editor-form');
+    if (!searchInput || !filterToggle || !filterPanel || !container) return;
+
+    searchInput.addEventListener('input', renderStaffDirectory);
+    filterToggle.addEventListener('click', () => {
+        filterPanel.hidden = !filterPanel.hidden;
+        filterToggle.setAttribute('aria-expanded', String(!filterPanel.hidden));
+    });
+    filterPanel.addEventListener('click', event => {
+        const button = event.target.closest('button');
+        if (!button) return;
+        if (button.dataset.staffRoleFilter) {
+            staffDirectoryFilters.role = button.dataset.staffRoleFilter;
+            filterPanel.querySelectorAll('[data-staff-role-filter]').forEach(option => {
+                const selected = option === button;
+                option.classList.toggle('is-selected', selected);
+                option.setAttribute('aria-pressed', String(selected));
+            });
+        } else if (button.dataset.staffStatusFilter) {
+            staffDirectoryFilters.status = button.dataset.staffStatusFilter;
+            filterPanel.querySelectorAll('[data-staff-status-filter]').forEach(option => {
+                const selected = option === button;
+                option.classList.toggle('is-selected', selected);
+                option.setAttribute('aria-pressed', String(selected));
+            });
+        }
+        renderStaffDirectory();
+    });
+    container.addEventListener('click', event => {
+        const scheduleButton = event.target.closest('[data-view-schedule]');
+        if (scheduleButton) {
+            showStaffSchedule(scheduleButton.dataset.viewSchedule);
+            return;
+        }
+        const editButton = event.target.closest('[data-edit-schedule]');
+        if (editButton) openStaffScheduleEditor(editButton.dataset.editSchedule);
+    });
+    document.getElementById('staff-schedule-close')?.addEventListener('click', closeStaffSchedule);
+    dialog?.addEventListener('click', event => {
+        if (event.target === dialog) closeStaffSchedule();
+    });
+    document.getElementById('staff-schedule-editor-close')?.addEventListener('click', closeStaffScheduleEditor);
+    document.getElementById('staff-schedule-editor-cancel')?.addEventListener('click', () => {
+        editorForm.hidden = true;
+        activeStaffEditingAvailabilityId = null;
+        clearStaffScheduleEditorMessages();
+    });
+    document.getElementById('staff-schedule-add-entry')?.addEventListener('click', () => {
+        setStaffAvailabilityEditorForm();
+    });
+    document.getElementById('staff-schedule-editor-list')?.addEventListener('click', event => {
+        const editButton = event.target.closest('[data-edit-availability]');
+        if (editButton) {
+            const row = appData.staffAvailability.find(item =>
+                String(item.availability_id) === editButton.dataset.editAvailability &&
+                String(item.staff_id) === String(activeStaffScheduleEditorId)
+            );
+            if (row) setStaffAvailabilityEditorForm({ availabilityId: row.availability_id, row });
+            return;
+        }
+        const deleteButton = event.target.closest('[data-delete-availability]');
+        if (deleteButton) deleteStaffAvailability(deleteButton.dataset.deleteAvailability);
+    });
+    editorForm?.addEventListener('submit', saveStaffAvailability);
+    editorDialog?.addEventListener('click', event => {
+        if (event.target === editorDialog) closeStaffScheduleEditor();
+    });
+    document.addEventListener('keydown', event => {
+        if (event.key !== 'Escape') return;
+        closeStaffSchedule();
+        closeStaffScheduleEditor();
+    });
 }
 
 function getPatientAge(dateOfBirth) {
@@ -2430,6 +2944,7 @@ function initAppointmentControls() {
 // --- 9. APP INITIALIZATION LISTENER ---
 window.addEventListener('load', function() {
     initializePageNavigation();
+    initializeStaffDirectoryControls();
     initializeAppointmentDialogAccessibility();
     renderCurrentUserProfile();
 
