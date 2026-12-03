@@ -16,6 +16,8 @@ let appData = {
     patientsLoading: false,
     appointmentsLoading: false
 };
+let activeReportDateRange = null;
+let reportDateRangeError = '';
 let staffDirectoryFilters = { role: 'all', status: 'all' };
 let currentUserRole = '';
 let currentAuthUser = null;
@@ -1607,17 +1609,132 @@ function renderDashboardMetrics() {
     renderReportMetrics();
 }
 
-function getPendingAppointmentCount() {
+function getPendingAppointmentCount(appointments = appData.appointments) {
     const closedStatuses = ['Completed', 'Cancelled', 'No-show'];
-    return appData.appointments.filter(appointment =>
+    return appointments.filter(appointment =>
         !closedStatuses.includes(normalizeAppointmentStatus(appointment.status))
     ).length;
 }
 
-function getAppointmentsNeedingOutcomeCount() {
-    return appData.appointments.filter(appointment =>
+function getAppointmentsNeedingOutcomeCount(appointments = appData.appointments) {
+    return appointments.filter(appointment =>
         normalizeAppointmentStatus(appointment.status) === 'Needs Review'
     ).length;
+}
+
+function getReportDateKey(value) {
+    const text = String(value || '').trim();
+    const match = text.match(/^(\d{4})-(\d{2})-(\d{2})/);
+    if (match) {
+        const year = Number(match[1]);
+        const month = Number(match[2]);
+        const day = Number(match[3]);
+        const parsed = new Date(year, month - 1, day);
+        if (parsed.getFullYear() === year && parsed.getMonth() === month - 1 && parsed.getDate() === day) {
+            return `${match[1]}-${match[2]}-${match[3]}`;
+        }
+        return '';
+    }
+
+    const parsed = new Date(text);
+    return Number.isNaN(parsed.getTime()) ? '' : dateKey(parsed);
+}
+
+function getReportDateRangeForPreset(preset, referenceDate = new Date(), customFrom = '', customTo = '') {
+    const today = new Date(referenceDate.getFullYear(), referenceDate.getMonth(), referenceDate.getDate());
+    const todayKey = dateKey(today);
+    if (preset === 'today') return { from: todayKey, to: todayKey };
+    if (preset === 'this_week') {
+        const start = new Date(today);
+        start.setDate(today.getDate() - ((today.getDay() + 6) % 7));
+        const end = new Date(start);
+        end.setDate(start.getDate() + 6);
+        return { from: dateKey(start), to: dateKey(end) };
+    }
+    if (preset === 'this_year') {
+        return { from: `${today.getFullYear()}-01-01`, to: `${today.getFullYear()}-12-31` };
+    }
+    if (preset === 'custom') {
+        const fromValue = String(customFrom || '').trim();
+        const toValue = String(customTo || '').trim();
+        const from = /^\d{4}-\d{2}-\d{2}$/.test(fromValue) ? getReportDateKey(fromValue) : '';
+        const to = /^\d{4}-\d{2}-\d{2}$/.test(toValue) ? getReportDateKey(toValue) : '';
+        return from && to && from <= to ? { from, to } : null;
+    }
+    return {
+        from: dateKey(new Date(today.getFullYear(), today.getMonth(), 1)),
+        to: dateKey(new Date(today.getFullYear(), today.getMonth() + 1, 0))
+    };
+}
+
+function getReportAppointments(appointments = appData.appointments) {
+    if (!activeReportDateRange || reportDateRangeError) return [];
+    const { from, to } = activeReportDateRange;
+    return appointments.filter(appointment => {
+        const appointmentDate = getReportDateKey(appointment.date);
+        return appointmentDate && appointmentDate >= from && appointmentDate <= to;
+    });
+}
+
+function getUniquePatientRecordCount(patients = appData.patients) {
+    return new Set(patients
+        .map(patient => patient.id)
+        .filter(id => id !== undefined && id !== null && String(id).trim() !== '')
+        .map(String)).size;
+}
+
+function getActiveDoctorCount(doctors = appData.doctors) {
+    return doctors.filter(doctor => String(doctor.status || '').trim().toLowerCase() === 'active').length;
+}
+
+function initializeReportDateFilters() {
+    const select = document.getElementById('report-date-range');
+    const customRange = document.getElementById('report-custom-range');
+    const fromInput = document.getElementById('report-range-from');
+    const toInput = document.getElementById('report-range-to');
+    const rangeStatus = document.getElementById('report-date-range-status');
+    if (!select) return;
+
+    const updateStatus = message => {
+        if (rangeStatus) rangeStatus.textContent = message;
+    };
+    const renderForRange = () => {
+        renderReportMetrics();
+    };
+    const applyCustomRange = () => {
+        activeReportDateRange = getReportDateRangeForPreset('custom', new Date(), fromInput?.value || '', toInput?.value || '');
+        if (!activeReportDateRange) {
+            reportDateRangeError = fromInput?.value && toInput?.value
+                ? 'Choose a valid date range with the start date on or before the end date.'
+                : 'Choose both a start and end date to view this range.';
+            updateStatus(reportDateRangeError);
+        } else {
+            reportDateRangeError = '';
+            updateStatus('');
+        }
+        renderForRange();
+    };
+    const applyPreset = () => {
+        if (customRange) customRange.hidden = select.value !== 'custom';
+        if (select.value === 'custom') {
+            applyCustomRange();
+            return;
+        }
+        activeReportDateRange = getReportDateRangeForPreset(select.value);
+        reportDateRangeError = '';
+        updateStatus('');
+        renderForRange();
+    };
+
+    if (!select.dataset.reportDateFilterInitialized) {
+        select.addEventListener('change', applyPreset);
+        fromInput?.addEventListener('change', applyCustomRange);
+        toInput?.addEventListener('change', applyCustomRange);
+        select.dataset.reportDateFilterInitialized = 'true';
+    }
+    activeReportDateRange = getReportDateRangeForPreset(select.value || 'this_month');
+    if (customRange) customRange.hidden = select.value !== 'custom';
+    if (select.value === 'custom') applyCustomRange();
 }
 
 function renderReportMetrics() {
@@ -1627,22 +1744,25 @@ function renderReportMetrics() {
     const pendingAppointments = document.getElementById('report-pending-appointments');
     const appointmentsNeedingOutcome = document.getElementById('report-appointments-needing-outcome');
     const activeDoctors = document.getElementById('report-active-doctors');
-    const completedCount = appData.appointments.filter(appointment =>
+    const appointments = getReportAppointments();
+    const completedCount = appointments.filter(appointment =>
         normalizeAppointmentStatus(appointment.status) === 'Completed'
     ).length;
-    const pendingCount = getPendingAppointmentCount();
+    const pendingCount = getPendingAppointmentCount(appointments);
+    const invalidRange = Boolean(reportDateRangeError);
 
-    if (totalAppointments) totalAppointments.textContent = appData.appointmentsError ? '—' : appData.appointmentsTotal.toLocaleString();
-    if (completedAppointments) completedAppointments.textContent = appData.appointmentsError ? '—' : completedCount.toLocaleString();
-    if (totalPatients) totalPatients.textContent = appData.patientsError ? '—' : appData.patients.length.toLocaleString();
-    if (pendingAppointments) pendingAppointments.textContent = appData.appointmentsError ? '—' : pendingCount.toLocaleString();
+    if (totalAppointments) totalAppointments.textContent = appData.appointmentsError || invalidRange ? '—' : appointments.length.toLocaleString();
+    if (completedAppointments) completedAppointments.textContent = appData.appointmentsError || invalidRange ? '—' : completedCount.toLocaleString();
+    if (totalPatients) totalPatients.textContent = appData.patientsError ? '—' : getUniquePatientRecordCount().toLocaleString();
+    if (pendingAppointments) pendingAppointments.textContent = appData.appointmentsError || invalidRange ? '—' : pendingCount.toLocaleString();
     if (appointmentsNeedingOutcome) {
-        appointmentsNeedingOutcome.textContent = appData.appointmentsError
+        appointmentsNeedingOutcome.textContent = appData.appointmentsError || invalidRange
             ? '—'
-            : getAppointmentsNeedingOutcomeCount().toLocaleString();
+            : getAppointmentsNeedingOutcomeCount(appointments).toLocaleString();
     }
-    if (activeDoctors) activeDoctors.textContent = appData.doctorsError ? '—' : appData.doctors.length.toLocaleString();
+    if (activeDoctors) activeDoctors.textContent = appData.doctorsError ? '—' : getActiveDoctorCount().toLocaleString();
     renderAppointmentsByServiceChart();
+    renderAppointmentsByStatusChart();
     renderMonthlyPatientTrafficChart();
 }
 
@@ -1656,11 +1776,15 @@ function renderAppointmentsByServiceChart() {
         if (existingChart) existingChart.destroy();
         canvas.hidden = true;
         status.textContent = message;
-        status.classList.remove('hidden');
+        status.hidden = false;
     };
 
     if (appData.appointmentsError) {
         showStatus('Appointment data could not be loaded.');
+        return;
+    }
+    if (reportDateRangeError) {
+        showStatus('Select a valid date range to view appointments by service.');
         return;
     }
     if (typeof Chart === 'undefined') {
@@ -1670,17 +1794,17 @@ function renderAppointmentsByServiceChart() {
     }
 
     const services = new Map();
-    appData.appointments.forEach(appointment => {
+    getReportAppointments().forEach(appointment => {
         const service = String(appointment.service || '').trim() || 'Unspecified';
         services.set(service, (services.get(service) || 0) + 1);
     });
     if (!services.size) {
-        showStatus('No saved appointments to report.');
+        showStatus('No appointments in the selected date range.');
         return;
     }
 
     canvas.hidden = false;
-    status.classList.add('hidden');
+    status.hidden = true;
     const existingChart = Chart.getChart(canvas);
     if (existingChart) existingChart.destroy();
     const sortedServices = [...services.entries()].sort((first, second) => second[1] - first[1]);
@@ -1698,15 +1822,132 @@ function renderAppointmentsByServiceChart() {
         options: {
             responsive: true,
             maintainAspectRatio: false,
-            plugins: { legend: { display: false } },
+            plugins: {
+                legend: { display: false },
+                tooltip: {
+                    callbacks: {
+                        label: context => `${context.label}: ${context.parsed.y} appointment${context.parsed.y === 1 ? '' : 's'}`
+                    }
+                }
+            },
             scales: {
+                x: { ticks: { autoSkip: true, maxRotation: 45, minRotation: 0 } },
                 y: {
                     beginAtZero: true,
-                    ticks: { precision: 0 }
+                    ticks: { precision: 0 },
+                    title: { display: true, text: 'Appointments' }
                 }
             }
         }
     });
+}
+
+function renderAppointmentsByStatusChart() {
+    const canvas = document.getElementById('appointment-status-chart');
+    const status = document.getElementById('appointment-status-chart-empty');
+    const legend = document.getElementById('appointment-status-legend');
+    if (!canvas || !status || !legend) return;
+
+    const showStatus = message => {
+        const existingChart = typeof Chart === 'undefined' ? null : Chart.getChart(canvas);
+        if (existingChart) existingChart.destroy();
+        canvas.hidden = true;
+        status.textContent = message;
+        status.hidden = false;
+        legend.replaceChildren();
+    };
+
+    if (appData.appointmentsError) {
+        showStatus('Appointment data could not be loaded.');
+        return;
+    }
+    if (reportDateRangeError) {
+        showStatus('Select a valid date range to view appointments by status.');
+        return;
+    }
+    if (typeof Chart === 'undefined') {
+        showStatus('Appointments by status is unavailable right now.');
+        console.error('Chart.js is not available; appointments by status could not be rendered.');
+        return;
+    }
+
+    const appointments = getReportAppointments();
+    const categories = [
+        { label: 'Completed', color: '#10b981', count: appointments.filter(item => normalizeAppointmentStatus(item.status) === 'Completed').length },
+        { label: 'Pending', color: '#3b82f6', count: getPendingAppointmentCount(appointments) },
+        { label: 'Cancelled', color: '#f59e0b', count: appointments.filter(item => normalizeAppointmentStatus(item.status) === 'Cancelled').length },
+        { label: 'No-show', color: '#ef4444', count: appointments.filter(item => normalizeAppointmentStatus(item.status) === 'No-show').length }
+    ];
+    const total = categories.reduce((sum, item) => sum + item.count, 0);
+    if (!total) {
+        showStatus('No appointments in the selected date range.');
+        return;
+    }
+
+    const existingChart = Chart.getChart(canvas);
+    if (existingChart) existingChart.destroy();
+    canvas.hidden = false;
+    status.hidden = true;
+    legend.innerHTML = categories.map(item => {
+        const percent = ((item.count / total) * 100).toFixed(1);
+        return `<li><span class="report-status-swatch" style="background-color:${item.color}"></span><span>${item.label}<strong>${item.count.toLocaleString()}</strong><small>${percent}% of appointments</small></span></li>`;
+    }).join('');
+    new Chart(canvas, {
+        type: 'doughnut',
+        data: {
+            labels: categories.map(item => item.label),
+            datasets: [{
+                data: categories.map(item => item.count),
+                backgroundColor: categories.map(item => item.color),
+                borderColor: '#ffffff',
+                borderWidth: 3,
+                hoverOffset: 5
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            cutout: '66%',
+            plugins: {
+                legend: { display: false },
+                tooltip: {
+                    callbacks: {
+                        label: context => {
+                            const count = context.parsed;
+                            const percent = total ? ((count / total) * 100).toFixed(1) : '0.0';
+                            return `${context.label}: ${count} (${percent}%)`;
+                        }
+                    }
+                }
+            }
+        }
+    });
+}
+
+function getMonthlyPatientTraffic(appointments, dateRange) {
+    if (!dateRange || dateRange.from > dateRange.to) return [];
+    const firstDate = new Date(`${dateRange.from}T00:00:00`);
+    const lastDate = new Date(`${dateRange.to}T00:00:00`);
+    const months = [];
+    for (let date = new Date(firstDate.getFullYear(), firstDate.getMonth(), 1);
+        date <= lastDate;
+        date.setMonth(date.getMonth() + 1)) {
+        const key = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`;
+        months.push({
+            key,
+            label: date.toLocaleDateString(undefined, { month: 'short', year: 'numeric' }),
+            patients: new Set()
+        });
+    }
+    const monthCounts = new Map(months.map(month => [month.key, month]));
+    appointments.forEach(appointment => {
+        const appointmentDate = getReportDateKey(appointment.date);
+        const patientId = appointment.patient_id;
+        if (!appointmentDate || appointmentDate < dateRange.from || appointmentDate > dateRange.to ||
+            patientId === undefined || patientId === null || String(patientId).trim() === '') return;
+        monthCounts.get(appointmentDate.slice(0, 7))?.patients.add(String(patientId));
+    });
+    return months.map(month => ({ label: month.label, patients: month.patients.size }));
 }
 
 function renderMonthlyPatientTrafficChart() {
@@ -1719,11 +1960,15 @@ function renderMonthlyPatientTrafficChart() {
         if (existingChart) existingChart.destroy();
         canvas.hidden = true;
         status.textContent = message;
-        status.classList.remove('hidden');
+        status.hidden = false;
     };
 
     if (appData.appointmentsError) {
         showStatus('Appointment data could not be loaded.');
+        return;
+    }
+    if (reportDateRangeError) {
+        showStatus('Select a valid date range to view patient traffic.');
         return;
     }
     if (typeof Chart === 'undefined') {
@@ -1732,63 +1977,50 @@ function renderMonthlyPatientTrafficChart() {
         return;
     }
 
-    const now = new Date();
-    const months = Array.from({ length: 12 }, (_, index) => {
-        const date = new Date(now.getFullYear(), now.getMonth() - 11 + index, 1);
-        return {
-            key: `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`,
-            label: date.toLocaleDateString(undefined, { month: 'short', year: '2-digit' }),
-            patients: new Set()
-        };
-    });
-    const monthCounts = new Map(months.map(month => [month.key, month]));
-    let validVisitDates = 0;
-
-    appData.appointments.forEach(appointment => {
-        const appointmentDate = String(appointment.date || '');
-        const isoMonth = appointmentDate.match(/^(\d{4}-\d{2})/);
-        const parsedDate = isoMonth ? null : new Date(appointmentDate);
-        const monthKey = isoMonth
-            ? isoMonth[1]
-            : Number.isNaN(parsedDate?.getTime()) ? '' : `${parsedDate.getFullYear()}-${String(parsedDate.getMonth() + 1).padStart(2, '0')}`;
-        if (monthKey && (!isoMonth || Number(monthKey.slice(-2)) >= 1 && Number(monthKey.slice(-2)) <= 12)) {
-            validVisitDates += 1;
-        }
-        const month = monthCounts.get(monthKey);
-        if (month) {
-            month.patients.add(String(appointment.patient_id || appointment.patient || appointment.id));
-        }
-    });
-
-    if (!validVisitDates) {
-        showStatus(appData.appointments.length ? 'Visit dates are unavailable for these appointment records.' : 'No patient traffic to report.');
+    const months = getMonthlyPatientTraffic(getReportAppointments(), activeReportDateRange);
+    if (!months.some(month => month.patients > 0)) {
+        showStatus('No patient traffic in the selected date range.');
         return;
     }
 
     canvas.hidden = false;
     status.textContent = '';
-    status.classList.add('hidden');
+    status.hidden = true;
     const existingChart = Chart.getChart(canvas);
     if (existingChart) existingChart.destroy();
     new Chart(canvas, {
-        type: 'bar',
+        type: 'line',
         data: {
             labels: months.map(month => month.label),
             datasets: [{
-                label: 'Patients',
-                data: months.map(month => month.patients.size),
-                backgroundColor: '#3b82f6',
-                borderRadius: 8
+                label: 'Unique patients',
+                data: months.map(month => month.patients),
+                borderColor: '#2563eb',
+                backgroundColor: 'rgba(37, 99, 235, .12)',
+                fill: true,
+                tension: .3,
+                pointRadius: 3,
+                pointHoverRadius: 5
             }]
         },
         options: {
             responsive: true,
             maintainAspectRatio: false,
-            plugins: { legend: { display: false } },
+            interaction: { intersect: false, mode: 'index' },
+            plugins: {
+                legend: { display: false },
+                tooltip: {
+                    callbacks: {
+                        label: context => `${context.parsed.y} unique patient${context.parsed.y === 1 ? '' : 's'}`
+                    }
+                }
+            },
             scales: {
+                x: { ticks: { autoSkip: true, maxRotation: 0 } },
                 y: {
                     beginAtZero: true,
-                    ticks: { precision: 0 }
+                    ticks: { precision: 0 },
+                    title: { display: true, text: 'Unique patients' }
                 }
             }
         }
@@ -2945,6 +3177,7 @@ function initAppointmentControls() {
 window.addEventListener('load', function() {
     initializePageNavigation();
     initializeStaffDirectoryControls();
+    initializeReportDateFilters();
     initializeAppointmentDialogAccessibility();
     renderCurrentUserProfile();
 

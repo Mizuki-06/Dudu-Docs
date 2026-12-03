@@ -108,58 +108,121 @@
     <!-- MAIN APP CONTAINER -->
     <main class="flex-1 max-w-7xl w-full mx-auto p-4 sm:p-6 lg:p-8 space-y-6">
 <section id="section-reports" class="space-y-6">
-            <div class="flex items-center justify-between">
+            <div class="reports-page-header">
                 <div>
                     <h1 class="text-2xl font-bold text-slate-900">Analytics & Reports</h1>
                     <p class="text-slate-500 text-sm">Clinic metrics and monthly appointment activity calculated from saved records.</p>
                 </div>
-            </div>
-
-            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-4">
-                <article class="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm">
-                    <p class="text-sm font-medium text-slate-500">Total appointments</p>
-                    <p id="report-total-appointments" class="mt-2 text-2xl font-bold text-slate-900">0</p>
-                </article>
-                <article class="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm">
-                    <p class="text-sm font-medium text-slate-500">Completed appointments</p>
-                    <p id="report-completed-appointments" class="mt-2 text-2xl font-bold text-slate-900">0</p>
-                </article>
-                <article class="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm">
-                    <p class="text-sm font-medium text-slate-500">Total patients</p>
-                    <p id="report-total-patients" class="mt-2 text-2xl font-bold text-slate-900">0</p>
-                </article>
-                <article class="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm">
-                    <p class="text-sm font-medium text-slate-500">Pending appointments</p>
-                    <p id="report-pending-appointments" class="mt-2 text-2xl font-bold text-slate-900">0</p>
-                </article>
-                <article class="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm">
-                    <p class="text-sm font-medium text-slate-500">Appointments needing outcome</p>
-                    <p id="report-appointments-needing-outcome" class="mt-2 text-2xl font-bold text-slate-900">0</p>
-                </article>
-                <article class="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm">
-                    <p class="text-sm font-medium text-slate-500">Active doctors</p>
-                    <p id="report-active-doctors" class="mt-2 text-2xl font-bold text-slate-900">0</p>
-                </article>
-            </div>
-
-            <!-- Analytics Cards Grid -->
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-                <!-- Frequently Requested Services Chart -->
-                <div class="bg-white p-6 rounded-3xl border border-slate-200/80 shadow-sm space-y-4">
-                    <h3 class="font-bold text-slate-800 text-base">Appointments by Service</h3>
-                    <div class="h-64 flex items-center justify-center">
-                        <canvas id="servicesChart"></canvas>
+                <div class="report-date-filter">
+                    <label for="report-date-range">Date range</label>
+                    <select id="report-date-range">
+                        <option value="today">Today</option>
+                        <option value="this_week">This Week</option>
+                        <option value="this_month" selected>This Month</option>
+                        <option value="this_year">This Year</option>
+                        <option value="custom">Custom Date Range</option>
+                    </select>
+                    <div id="report-custom-range" class="report-custom-range" hidden>
+                        <label>
+                            <span>From</span>
+                            <input id="report-range-from" type="date">
+                        </label>
+                        <label>
+                            <span>To</span>
+                            <input id="report-range-to" type="date">
+                        </label>
                     </div>
-                    <p id="services-chart-empty" class="hidden text-center text-sm text-slate-500">No saved appointments to report.</p>
-                </div>
-                <div class="bg-white p-6 rounded-3xl border border-slate-200/80 shadow-sm space-y-4">
-                    <h3 class="font-bold text-slate-800 text-base">Monthly Patient Traffic</h3>
-                    <div class="h-64 flex items-center justify-center">
-                        <canvas id="patient-traffic-chart"></canvas>
-                    </div>
-                    <p id="patient-traffic-chart-status" class="hidden text-center text-sm text-slate-500" role="status"></p>
+                    <p id="report-date-range-status" class="report-date-range-status" role="status" aria-live="polite"></p>
                 </div>
             </div>
+
+            <section class="reports-section" aria-labelledby="clinic-performance-heading">
+                <div class="reports-section-heading">
+                    <div>
+                        <h2 id="clinic-performance-heading">Clinic Performance Summary</h2>
+                        <p>Appointment metrics follow the selected date range; patients and active doctors show current totals.</p>
+                    </div>
+                </div>
+                <div class="report-metrics-grid">
+                    <article class="report-metric-card">
+                        <span class="report-metric-icon report-metric-blue"><i data-lucide="calendar-check-2" aria-hidden="true"></i></span>
+                        <div><p>Total Appointments</p><strong id="report-total-appointments">—</strong><small>In selected date range</small></div>
+                    </article>
+                    <article class="report-metric-card">
+                        <span class="report-metric-icon report-metric-green"><i data-lucide="badge-check" aria-hidden="true"></i></span>
+                        <div><p>Completed Appointments</p><strong id="report-completed-appointments">—</strong><small>In selected date range</small></div>
+                    </article>
+                    <article class="report-metric-card">
+                        <span class="report-metric-icon report-metric-purple"><i data-lucide="users-round" aria-hidden="true"></i></span>
+                        <div><p>Total Patients</p><strong id="report-total-patients">—</strong><small>Unique patient records</small></div>
+                    </article>
+                    <article class="report-metric-card">
+                        <span class="report-metric-icon report-metric-amber"><i data-lucide="clock-3" aria-hidden="true"></i></span>
+                        <div><p>Pending Appointments</p><strong id="report-pending-appointments">—</strong><small>In selected date range</small></div>
+                    </article>
+                    <article class="report-metric-card">
+                        <span class="report-metric-icon report-metric-orange"><i data-lucide="clipboard-check" aria-hidden="true"></i></span>
+                        <div><p>Appointments Needing Outcome</p><strong id="report-appointments-needing-outcome">—</strong><small>In selected date range</small></div>
+                    </article>
+                    <article class="report-metric-card">
+                        <span class="report-metric-icon report-metric-sky"><i data-lucide="user-round-check" aria-hidden="true"></i></span>
+                        <div><p>Active Doctors</p><strong id="report-active-doctors">—</strong><small>Currently active</small></div>
+                    </article>
+                </div>
+            </section>
+
+            <section class="reports-section" aria-labelledby="appointment-analytics-heading">
+                <div class="reports-section-heading">
+                    <div>
+                        <h2 id="appointment-analytics-heading">Appointment Analytics</h2>
+                        <p>Service demand and appointment outcomes for the selected date range.</p>
+                    </div>
+                </div>
+                <div class="report-charts-grid">
+                    <article class="report-chart-card">
+                        <div class="report-chart-heading">
+                            <div><h3>Appointments by Service</h3><p>Saved appointments grouped by service</p></div>
+                            <span class="report-chart-icon"><i data-lucide="bar-chart-3" aria-hidden="true"></i></span>
+                        </div>
+                        <div class="report-chart-frame">
+                            <canvas id="servicesChart" role="img" aria-label="Bar chart showing appointments by service"></canvas>
+                            <p id="services-chart-empty" class="report-chart-empty" role="status" hidden></p>
+                        </div>
+                    </article>
+                    <article class="report-chart-card">
+                        <div class="report-chart-heading">
+                            <div><h3>Appointments by Status</h3><p>Outcome breakdown for saved appointments</p></div>
+                            <span class="report-chart-icon"><i data-lucide="chart-pie" aria-hidden="true"></i></span>
+                        </div>
+                        <div class="report-status-chart-layout">
+                            <div class="report-chart-frame report-doughnut-frame">
+                                <canvas id="appointment-status-chart" role="img" aria-label="Doughnut chart showing appointments by status"></canvas>
+                                <p id="appointment-status-chart-empty" class="report-chart-empty" role="status" hidden></p>
+                            </div>
+                            <ul id="appointment-status-legend" class="report-status-legend" aria-label="Appointment status legend"></ul>
+                        </div>
+                    </article>
+                </div>
+            </section>
+
+            <section class="reports-section" aria-labelledby="patient-traffic-heading">
+                <div class="reports-section-heading">
+                    <div>
+                        <h2 id="patient-traffic-heading">Patient Traffic Analytics</h2>
+                        <p>Unique patients with appointments per month, within the selected date range.</p>
+                    </div>
+                </div>
+                <article class="report-chart-card">
+                    <div class="report-chart-heading">
+                        <div><h3>Monthly Patient Traffic</h3><p>Distinct saved patient records by appointment month</p></div>
+                        <span class="report-chart-icon"><i data-lucide="activity" aria-hidden="true"></i></span>
+                    </div>
+                    <div class="report-chart-frame report-traffic-frame">
+                        <canvas id="patient-traffic-chart" role="img" aria-label="Line chart showing unique patients by month"></canvas>
+                        <p id="patient-traffic-chart-status" class="report-chart-empty" role="status" hidden></p>
+                    </div>
+                </article>
+            </section>
         </section>
     </main>
     <!-- TOAST NOTIFICATION BANNER -->

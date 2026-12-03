@@ -27,6 +27,73 @@ const staffDirectoryRules = vm.runInContext(`({
     openStaffScheduleEditor
 })`, context);
 
+const reportRules = vm.runInContext(`({
+    getReportDateKey,
+    getReportDateRangeForPreset,
+    getReportAppointments,
+    getUniquePatientRecordCount,
+    getActiveDoctorCount,
+    getMonthlyPatientTraffic,
+    getPendingAppointmentCount,
+    getAppointmentsNeedingOutcomeCount
+})`, context);
+
+test('report date ranges include the full local day, week, month, and year', () => {
+    const referenceDate = new Date(2026, 1, 1);
+    assert.deepEqual(
+        JSON.parse(JSON.stringify(reportRules.getReportDateRangeForPreset('today', referenceDate))),
+        { from: '2026-02-01', to: '2026-02-01' }
+    );
+    assert.deepEqual(
+        JSON.parse(JSON.stringify(reportRules.getReportDateRangeForPreset('this_week', referenceDate))),
+        { from: '2026-01-26', to: '2026-02-01' }
+    );
+    assert.deepEqual(
+        JSON.parse(JSON.stringify(reportRules.getReportDateRangeForPreset('this_month', referenceDate))),
+        { from: '2026-02-01', to: '2026-02-28' }
+    );
+    assert.deepEqual(
+        JSON.parse(JSON.stringify(reportRules.getReportDateRangeForPreset('this_year', referenceDate))),
+        { from: '2026-01-01', to: '2026-12-31' }
+    );
+    assert.equal(reportRules.getReportDateRangeForPreset('custom', referenceDate, '2026-03-02', '2026-03-01'), null);
+    assert.equal(reportRules.getReportDateRangeForPreset('custom', referenceDate, '2026-02-30', '2026-03-01'), null);
+});
+
+test('report metrics use inclusive appointment dates, unique patient IDs, and active doctors', () => {
+    vm.runInContext(`
+        activeReportDateRange = { from: '2026-02-01', to: '2026-02-28' };
+        reportDateRangeError = '';
+    `, context);
+    const inRangeAppointments = reportRules.getReportAppointments([
+        { date: '2026-02-01', status: 'Completed' },
+        { date: '2026-02-28', status: 'Needs Review' },
+        { date: '2026-03-01', status: 'Cancelled' }
+    ]);
+
+    assert.equal(inRangeAppointments.length, 2);
+    assert.equal(reportRules.getPendingAppointmentCount(inRangeAppointments), 1);
+    assert.equal(reportRules.getAppointmentsNeedingOutcomeCount(inRangeAppointments), 1);
+    assert.equal(reportRules.getUniquePatientRecordCount([{ id: 1 }, { id: '1' }, { id: 2 }, {}]), 2);
+    assert.equal(reportRules.getActiveDoctorCount([
+        { status: 'active' },
+        { status: 'inactive' },
+        { status: 'Active' }
+    ]), 2);
+});
+
+test('monthly patient traffic counts distinct linked patients and omits unlinked records', () => {
+    const months = reportRules.getMonthlyPatientTraffic([
+        { date: '2026-02-02', patient_id: 7 },
+        { date: '2026-02-20', patient_id: '7' },
+        { date: '2026-03-01', patient_id: 8 },
+        { date: '2026-03-02', patient_id: null },
+        { date: '2026-04-01', patient_id: 9 }
+    ], { from: '2026-02-10', to: '2026-03-31' });
+
+    assert.deepEqual(JSON.parse(JSON.stringify(months)).map(month => month.patients), [1, 1]);
+});
+
 test('reuses the profile initials rule for staff and practitioner cards', () => {
     assert.equal(staffDirectoryRules.getInitials('Admin'), 'A');
     assert.equal(staffDirectoryRules.getInitials('Dr. Kenneth Sibayan'), 'DK');
