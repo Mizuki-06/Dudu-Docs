@@ -13,12 +13,9 @@ const context = vm.createContext({
 });
 vm.runInContext(appSource, context);
 
-test('inquiry replies open a Gmail draft addressed to the patient', () => {
-    let openedWindow;
-    context.window.open = () => {
-        openedWindow = { location: { href: '' }, close() {} };
-        return openedWindow;
-    };
+test('inquiry reply links open a Gmail compose draft for the patient', () => {
+    const inquiryContainer = { innerHTML: '' };
+    context.document.getElementById = id => id === 'inquiry-list-container' ? inquiryContainer : null;
 
     vm.runInContext(`
         appData.inquiries = [{
@@ -29,16 +26,35 @@ test('inquiry replies open a Gmail draft addressed to the patient', () => {
             subject: 'Appointment question',
             status: 'Pending'
         }];
-        replyToInquiry(7);
+        renderInquiriesAndFeedback();
     `, context);
 
-    const gmailUrl = new URL(openedWindow.location.href);
-    assert.equal(gmailUrl.origin + gmailUrl.pathname, 'https://mail.google.com/mail/');
+    const replyLink = inquiryContainer.innerHTML.match(/<a href="([^"]+)"/);
+    assert.ok(replyLink, 'inquiry reply should be a direct link');
+    assert.match(inquiryContainer.innerHTML, /target="_blank" rel="noopener noreferrer"/);
+    const gmailUrl = new URL(replyLink[1].replace(/&amp;/g, '&'));
+    assert.equal(gmailUrl.origin + gmailUrl.pathname, 'https://mail.google.com/mail/u/0/');
     assert.equal(gmailUrl.searchParams.get('view'), 'cm');
     assert.equal(gmailUrl.searchParams.get('to'), 'patient@example.com');
     assert.equal(gmailUrl.searchParams.get('su'), 'Re: Appointment question');
-    assert.equal(gmailUrl.searchParams.get('body'), 'Thank you for reaching out.');
-    assert.equal(vm.runInContext('appData.inquiries[0].status', context), 'Pending');
+});
+
+test('inquiry replies without an email address remain disabled', () => {
+    const inquiryContainer = { innerHTML: '' };
+    context.document.getElementById = id => id === 'inquiry-list-container' ? inquiryContainer : null;
+    vm.runInContext(`
+        appData.inquiries = [{
+            id: 8,
+            patient: 'Taylor',
+            question: 'Can I book an appointment?',
+            subject: 'Appointment question',
+            status: 'Pending'
+        }];
+        renderInquiriesAndFeedback();
+    `, context);
+
+    assert.match(inquiryContainer.innerHTML, /<button type="button" disabled[^>]*>Reply via Gmail<\/button>/);
+    assert.doesNotMatch(inquiryContainer.innerHTML, /<a href="https:\/\/mail\.google\.com/);
 });
 
 test('marking an inquiry resolved preserves string IDs and confirms the database update', async () => {

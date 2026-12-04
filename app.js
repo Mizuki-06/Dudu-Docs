@@ -2124,7 +2124,18 @@ function renderInquiriesAndFeedback() {
         if (inquiries.length === 0) {
             inqContainer.innerHTML = '<p class="text-sm text-slate-500 py-4 text-center">No inquiries available yet.</p>';
         } else {
-            inqContainer.innerHTML = inquiries.map(inq => `
+            inqContainer.innerHTML = inquiries.map(inq => {
+                const gmailParams = new URLSearchParams({
+                    view: 'cm',
+                    fs: '1',
+                    to: inq.email || '',
+                    su: `Re: ${inq.subject || 'Your inquiry to Baby Dudu Docs'}`
+                });
+                const gmailUrl = `https://mail.google.com/mail/u/0/?${gmailParams.toString()}`;
+                const replyAction = inq.email
+                    ? `<a href="${escapeHtml(gmailUrl)}" target="_blank" rel="noopener noreferrer" class="text-xs text-brand-600 font-semibold hover:underline">Reply via Gmail</a>`
+                    : '<button type="button" disabled class="text-xs text-brand-600 font-semibold hover:underline disabled:text-slate-400 disabled:no-underline">Reply via Gmail</button>';
+                return `
                 <div class="p-4 rounded-2xl border border-slate-100 bg-slate-50/50 space-y-2">
                     <div class="flex items-center justify-between text-xs gap-3">
                         <span class="font-bold text-slate-800">${escapeHtml(inq.patient)}</span>
@@ -2139,14 +2150,13 @@ function renderInquiriesAndFeedback() {
                             ${escapeHtml(inq.status)}
                         </span>
                         <div class="flex gap-3">
-                            <button onclick="replyToInquiry(this.dataset.inquiryId)" data-inquiry-id="${escapeHtml(inq.id)}" ${inq.email ? '' : 'disabled'} class="text-xs text-brand-600 font-semibold hover:underline disabled:text-slate-400 disabled:no-underline">
-                                Reply via Gmail
-                            </button>
-                            ${inq.status !== 'Responded' ? `<button onclick="resolveInquiry(this.dataset.inquiryId)" data-inquiry-id="${escapeHtml(inq.id)}" class="text-xs text-slate-600 font-semibold hover:underline">Mark Resolved</button>` : ''}
+                            ${replyAction}
+                            ${inq.status !== 'Responded' ? `<button type="button" onclick="resolveInquiry(this.dataset.inquiryId)" data-inquiry-id="${escapeHtml(inq.id)}" class="text-xs text-slate-600 font-semibold hover:underline">Mark Resolved</button>` : ''}
                         </div>
                     </div>
                 </div>
-            `).join('');
+            `;
+            }).join('');
         }
     }
 }
@@ -2637,38 +2647,6 @@ async function completeAppointment(id) {
         console.error('Error updating appointment:', error);
         showToast(`Failed to update status: ${error.message}`);
     }
-}
-
-function replyToInquiry(id) {
-    const inq = appData.inquiries.find(i => String(i.id) === String(id));
-    if (!inq) return;
-
-    if (!inq.email) {
-        showToast('This inquiry does not have an email address.');
-        return;
-    }
-
-    const gmailWindow = window.open('about:blank', '_blank');
-    if (!gmailWindow) {
-        showToast('Gmail could not be opened. Allow pop-ups and try again.');
-        return;
-    }
-
-    const reply = prompt(`Reply to ${inq.patient} via Gmail:\n\n${inq.question}\n\nType your reply:`);
-    if (reply === null || !reply.trim()) {
-        gmailWindow.close();
-        return;
-    }
-
-    const params = new URLSearchParams({
-        view: 'cm',
-        fs: '1',
-        to: inq.email,
-        su: `Re: ${inq.subject || 'Your inquiry to Baby Dudu Docs'}`,
-        body: reply.trim()
-    });
-    gmailWindow.location.href = `https://mail.google.com/mail/?${params.toString()}`;
-    showToast('Gmail draft opened. Send your reply, then mark the inquiry resolved.');
 }
 
 async function resolveInquiry(id) {
