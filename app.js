@@ -7,6 +7,8 @@ let appData = {
     appointments: [],
     appointmentsTotal: 0,
     inquiries: [],
+    inquiryResponses: [],
+    inquiryResponsesError: '',
     activities: [],
     patientsError: '',
     appointmentsError: '',
@@ -26,9 +28,67 @@ let pastAppointmentReviewTimer = null;
 let pastAppointmentReviewListenersInitialized = false;
 let pastAppointmentReviewInProgress = false;
 let lastAppointmentDetailsTrigger = null;
+let selectedInquiryId = null;
+let inquirySearchTerm = '';
+let inquiryListFilter = 'all';
+let inquiryControlsInitialized = false;
+let inquirySending = false;
+const inquiryDrafts = new Map();
+const inquirySendAttempts = new Map();
+const INQUIRY_SEND_ATTEMPTS_STORAGE_KEY = 'babydududocs_inquiry_send_attempts';
+let inquiryComposerFeedback = null;
 const APP_SETTINGS_STORAGE_KEY = 'babydududocs_settings';
 const SESSION_TIMEOUT_DEFAULT_MINUTES = 10;
 const SESSION_TIMEOUT_OPTIONS = [5, 10, 15, 30];
+
+function persistInquirySendAttempts() {
+    try {
+        const attempts = Array.from(inquirySendAttempts, ([inquiryId, attempt]) => ({
+            inquiryId,
+            requestId: attempt.requestId,
+            message: attempt.message
+        }));
+        window.sessionStorage.setItem(
+            INQUIRY_SEND_ATTEMPTS_STORAGE_KEY,
+            JSON.stringify(attempts)
+        );
+    } catch (error) {
+        console.error('Could not save pending inquiry email attempts:', error);
+    }
+}
+
+function restoreInquirySendAttempts() {
+    try {
+        const savedAttempts = window.sessionStorage.getItem(
+            INQUIRY_SEND_ATTEMPTS_STORAGE_KEY
+        );
+        if (!savedAttempts) return;
+
+        const attempts = JSON.parse(savedAttempts);
+        if (!Array.isArray(attempts)) return;
+
+        attempts.forEach(attempt => {
+            if (
+                attempt &&
+                typeof attempt.inquiryId === 'string' &&
+                attempt.inquiryId &&
+                typeof attempt.requestId === 'string' &&
+                attempt.requestId &&
+                typeof attempt.message === 'string' &&
+                attempt.message
+            ) {
+                inquirySendAttempts.set(attempt.inquiryId, {
+                    requestId: attempt.requestId,
+                    message: attempt.message
+                });
+            }
+        });
+    } catch (error) {
+        console.error('Could not restore pending inquiry email attempts:', error);
+    }
+}
+
+restoreInquirySendAttempts();
 
 function getSessionActivityStorageKey(userId) {
     return `babydududocs_last_activity_${userId}`;
@@ -599,22 +659,42 @@ async function fetchInquiries() {
         throw error;
     }
 
-    console.log('Inquiries fetched from Supabase:', data);
-
     return (data || []).map(inq => ({
         id: inq.inquiry_id,
         patient: inq.patient_name || 'Guest Patient',
         email: inq.email || '',
         contactNumber: inq.contact_number || '',
         subject: inq.subject || '',
+        category: inq.category || (String(inq.subject || '').match(/^\[([^\]]+)\]/) || [])[1] || '',
         question: inq.message || inq.subject || '',
         status: inq.status || 'Pending',
-        time: inq.created_at
-            ? new Date(inq.created_at).toLocaleTimeString([], {
-                hour: '2-digit',
-                minute: '2-digit'
-            })
-            : ''
+        responseStatus: inq.response_status || 'unknown',
+        resolutionStatus: inq.resolution_status || 'unknown',
+        respondedAt: inq.responded_at || '',
+        createdAt: inq.created_at || ''
+    }));
+}
+
+async function fetchInquiryResponses() {
+    const inquiryIds = appData.inquiries.map(inquiry => inquiry.id);
+    if (inquiryIds.length === 0) return [];
+
+    const { data, error } = await db
+        .from('inquiry_responses')
+        .select('response_id, inquiry_id, response_body, recipient_email, sender_email, sent_by, sent_at')
+        .in('inquiry_id', inquiryIds)
+        .eq('delivery_status', 'sent')
+        .order('sent_at', { ascending: true });
+
+    if (error) throw error;
+    return (data || []).map(response => ({
+        id: response.response_id,
+        inquiryId: response.inquiry_id,
+        body: response.response_body || '',
+        recipient: response.recipient_email || '',
+        sender: response.sender_email || '',
+        sentBy: response.sent_by || '',
+        sentAt: response.sent_at || ''
     }));
 }
 
@@ -690,7 +770,17 @@ async function loadAllDatabaseRecords() {
         appData.staffAvailability = availabilityRes;
         appData.patients = patientsRes;
         appData.inquiries = inquiriesRes;
-        console.log('Inquiries loaded:', appData.inquiries);
+        appData.inquiryResponses = [];
+        appData.inquiryResponsesError = '';
+        if (document.body.dataset.page === 'inquiries') {
+            try {
+                appData.inquiryResponses = await fetchInquiryResponses();
+            } catch (error) {
+                appData.inquiryResponsesError =
+                    error.message || 'Could not load email response history.';
+                console.error('Error fetching inquiry response history:', error);
+            }
+        }
         appData.activities = activitiesRes;
         appData.staffDirectoryError = '';
         if (document.body.dataset.page === 'staff' && currentUserRole === 'admin') {
@@ -2111,53 +2201,438 @@ function displayValue(value) {
     return value === null || value === undefined || value === '' ? '—' : escapeHtml(value);
 }
 
+function formatInquiryDate(value) {
+    if (!value) return 'Date unavailable';
+    const date = new Date(value);
+    return Number.isNaN(date.getTime())
+        ? 'Date unavailable'
+        : date.toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' });
+}
+
+function getInquiryReplySubject(inquiry) {
+    const subject = String(inquiry.subject || 'Your inquiry to Baby Dudu Docs').trim();
+    return /^re:/i.test(subject) ? subject : `Re: ${subject}`;
+}
+
+function getFilteredInquiries() {
+    const query = inquirySearchTerm.trim().toLowerCase();
+    return (Array.isArray(appData.inquiries) ? appData.inquiries : []).filter(inquiry => {
+        const responseStatus = String(inquiry.responseStatus || 'unknown').toLowerCase();
+        const resolutionStatus = String(inquiry.resolutionStatus || 'unknown').toLowerCase();
+        const matchesFilter = inquiryListFilter === 'all' ||
+            (inquiryListFilter === 'pending' &&
+                responseStatus === 'pending' && resolutionStatus === 'open') ||
+            (inquiryListFilter === 'responded' &&
+                (responseStatus === 'responded' || resolutionStatus === 'resolved'));
+        const searchText = [
+            inquiry.patient,
+            inquiry.email,
+            inquiry.subject,
+            inquiry.category,
+            inquiry.question
+        ].join(' ').toLowerCase();
+        return matchesFilter && (!query || searchText.includes(query));
+    });
+}
+
+function initializeInquiryControls() {
+    const detailContainer = document.getElementById('inquiry-detail-container');
+    if (inquiryControlsInitialized || !detailContainer) return;
+    inquiryControlsInitialized = true;
+
+    const searchInput = document.getElementById('inquiry-search');
+    if (searchInput) {
+        searchInput.addEventListener('input', () => {
+            inquirySearchTerm = searchInput.value;
+            renderInquiriesAndFeedback();
+        });
+    }
+
+    document.querySelectorAll('[data-inquiry-filter]').forEach(button => {
+        button.addEventListener('click', () => {
+            inquiryListFilter = button.dataset.inquiryFilter || 'all';
+            document.querySelectorAll('[data-inquiry-filter]').forEach(filterButton => {
+                const active = filterButton === button;
+                filterButton.classList.toggle('is-selected', active);
+                filterButton.setAttribute('aria-pressed', String(active));
+            });
+            renderInquiriesAndFeedback();
+        });
+    });
+
+    const listContainer = document.getElementById('inquiry-list-container');
+    if (listContainer) {
+        listContainer.addEventListener('click', event => {
+            const button = event.target.closest('[data-select-inquiry]');
+            if (button) selectInquiry(button.dataset.selectInquiry);
+        });
+    }
+
+    detailContainer.addEventListener('input', event => {
+        if (event.target.id === 'inquiry-reply-message' && selectedInquiryId !== null) {
+            inquiryDrafts.set(String(selectedInquiryId), event.target.value);
+        }
+    });
+    detailContainer.addEventListener('submit', event => {
+        if (event.target.id !== 'inquiry-reply-form') return;
+        event.preventDefault();
+        sendInquiryResponse(event.target.dataset.inquiryId);
+    });
+    detailContainer.addEventListener('click', event => {
+        const button = event.target.closest('[data-inquiry-action]');
+        if (!button) return;
+        const action = button.dataset.inquiryAction;
+        if (action === 'back') {
+            document.getElementById('section-inquiries')
+                ?.classList.remove('inquiry-mobile-detail-open');
+        } else if (action === 'cancel') {
+            cancelInquiryReply(button.dataset.inquiryId);
+        } else if (action === 'resolve') {
+            resolveInquiry(button.dataset.inquiryId);
+        }
+    });
+}
+
+function selectInquiry(id) {
+    selectedInquiryId = id;
+    inquiryComposerFeedback = null;
+    renderInquiriesAndFeedback();
+    document.getElementById('section-inquiries')
+        ?.classList.add('inquiry-mobile-detail-open');
+}
+
+function cancelInquiryReply(id) {
+    inquiryDrafts.delete(String(id));
+    inquiryComposerFeedback = null;
+    renderInquiriesAndFeedback();
+}
+
 function renderInquiriesAndFeedback() {
     const inqContainer = document.getElementById('inquiry-list-container');
     const inquiryCount = document.getElementById('inquiry-count');
+    const detailContainer = document.getElementById('inquiry-detail-container');
+    initializeInquiryControls();
+
+    const inquiries = Array.isArray(appData.inquiries) ? appData.inquiries : [];
+    if (inquiryCount) {
+        inquiryCount.textContent = `${inquiries.length} ${inquiries.length === 1 ? 'Inquiry' : 'Inquiries'}`;
+    }
+
+    if (selectedInquiryId !== null &&
+        !inquiries.some(inquiry => String(inquiry.id) === String(selectedInquiryId))) {
+        selectedInquiryId = null;
+    }
 
     if (inqContainer) {
-        const inquiries = Array.isArray(appData.inquiries) ? appData.inquiries : [];
-        if (inquiryCount) {
-            inquiryCount.textContent = `${inquiries.length} ${inquiries.length === 1 ? 'Inquiry' : 'Inquiries'}`;
-        }
-
+        const filteredInquiries = getFilteredInquiries();
         if (inquiries.length === 0) {
-            inqContainer.innerHTML = '<p class="text-sm text-slate-500 py-4 text-center">No inquiries available yet.</p>';
+            inqContainer.innerHTML = '<p class="inquiry-empty">No inquiries available yet.</p>';
+        } else if (filteredInquiries.length === 0) {
+            inqContainer.innerHTML = '<p class="inquiry-empty">No inquiries match this search or filter.</p>';
         } else {
-            inqContainer.innerHTML = inquiries.map(inq => {
-                const gmailParams = new URLSearchParams({
-                    view: 'cm',
-                    fs: '1',
-                    to: inq.email || '',
-                    su: `Re: ${inq.subject || 'Your inquiry to Baby Dudu Docs'}`
-                });
-                const gmailUrl = `https://mail.google.com/mail/u/0/?${gmailParams.toString()}`;
-                const replyAction = inq.email
-                    ? `<a href="${escapeHtml(gmailUrl)}" target="_blank" rel="noopener noreferrer" class="text-xs text-brand-600 font-semibold hover:underline">Reply via Gmail</a>`
-                    : '<button type="button" disabled class="text-xs text-brand-600 font-semibold hover:underline disabled:text-slate-400 disabled:no-underline">Reply via Gmail</button>';
+            inqContainer.innerHTML = filteredInquiries.map(inquiry => {
+                const selected = String(inquiry.id) === String(selectedInquiryId);
+                const responseStatus = String(inquiry.responseStatus || 'unknown').toLowerCase();
+                const resolutionStatus = String(inquiry.resolutionStatus || 'unknown').toLowerCase();
+                const preview = String(inquiry.question || '').trim();
                 return `
-                <div class="p-4 rounded-2xl border border-slate-100 bg-slate-50/50 space-y-2">
-                    <div class="flex items-center justify-between text-xs gap-3">
-                        <span class="font-bold text-slate-800">${escapeHtml(inq.patient)}</span>
-                        <span class="text-slate-400 text-[10px]">${escapeHtml(inq.time)}</span>
-                    </div>
-                    <p class="text-xs text-slate-500">Email: ${escapeHtml(inq.email || 'Not provided')}</p>
-                    <p class="text-xs text-slate-500">Contact: ${escapeHtml(inq.contactNumber || 'Not provided')}</p>
-                    ${inq.subject ? `<p class="text-xs font-semibold text-slate-700">${escapeHtml(inq.subject)}</p>` : ''}
-                    <p class="text-xs text-slate-600">${escapeHtml(inq.question)}</p>
-                    <div class="flex items-center justify-between pt-2">
-                        <span class="px-2 py-0.5 rounded-md text-[10px] font-bold ${inq.status === 'Pending' ? 'bg-amber-100 text-amber-700' : 'bg-emerald-100 text-emerald-700'}">
-                            ${escapeHtml(inq.status)}
+                    <button type="button"
+                        class="inquiry-list-item${selected ? ' is-selected' : ''}"
+                        data-select-inquiry="${escapeHtml(inquiry.id)}"
+                        aria-pressed="${selected}">
+                        <span class="inquiry-item-heading">
+                            <strong>${escapeHtml(inquiry.patient)}</strong>
+                            <time>${escapeHtml(formatInquiryDate(inquiry.createdAt))}</time>
                         </span>
-                        <div class="flex gap-3">
-                            ${replyAction}
-                            ${inq.status !== 'Responded' ? `<button type="button" onclick="resolveInquiry(this.dataset.inquiryId)" data-inquiry-id="${escapeHtml(inq.id)}" class="text-xs text-slate-600 font-semibold hover:underline">Mark Resolved</button>` : ''}
-                        </div>
-                    </div>
-                </div>
-            `;
+                        <span class="inquiry-item-email">${escapeHtml(inquiry.email || 'No email provided')}</span>
+                        <span class="inquiry-item-subject">${escapeHtml(inquiry.subject || inquiry.category || 'General inquiry')}</span>
+                        <span class="inquiry-item-preview">${escapeHtml(preview.slice(0, 130))}${preview.length > 130 ? '…' : ''}</span>
+                        <span class="inquiry-item-statuses">
+                            <span class="inquiry-status-chip ${responseStatus === 'responded' ? 'is-responded' : responseStatus === 'pending' ? 'is-pending' : 'is-unclassified'}">
+                                ${responseStatus === 'responded' ? 'Responded' : responseStatus === 'pending' ? 'Pending reply' : 'Response unclassified'}
+                            </span>
+                            <span class="inquiry-status-chip ${resolutionStatus === 'resolved' ? 'is-resolved' : resolutionStatus === 'open' ? 'is-open' : 'is-unclassified'}">
+                                ${resolutionStatus === 'resolved' ? 'Resolved' : resolutionStatus === 'open' ? 'Open' : 'Resolution unclassified'}
+                            </span>
+                        </span>
+                    </button>
+                `;
             }).join('');
         }
+    }
+
+    if (detailContainer) {
+        const selectedInquiry = inquiries.find(
+            inquiry => String(inquiry.id) === String(selectedInquiryId)
+        );
+        detailContainer.innerHTML = selectedInquiry
+            ? renderInquiryDetails(selectedInquiry)
+            : `<div class="inquiry-detail-placeholder">
+                    <span class="inquiry-placeholder-icon"><i data-lucide="mail-open" aria-hidden="true"></i></span>
+                    <h2>Select an inquiry</h2>
+                    <p>Patient details and the reply composer will appear here.</p>
+               </div>`;
+    }
+
+    if (window.lucide) lucide.createIcons();
+}
+
+function renderInquiryDetails(inquiry) {
+    const responseStatus = String(inquiry.responseStatus || 'unknown').toLowerCase();
+    const resolutionStatus = String(inquiry.resolutionStatus || 'unknown').toLowerCase();
+    const emailSubject = getInquiryReplySubject(inquiry);
+    const gmailParams = new URLSearchParams({
+        view: 'cm',
+        fs: '1',
+        to: inquiry.email || '',
+        su: emailSubject
+    });
+    const gmailUrl = `https://mail.google.com/mail/u/0/?${gmailParams.toString()}`;
+    const inquiryResponses = appData.inquiryResponses.filter(
+        response => String(response.inquiryId) === String(inquiry.id)
+    );
+    const feedback = inquiryComposerFeedback &&
+        String(inquiryComposerFeedback.inquiryId) === String(inquiry.id)
+        ? `<p class="inquiry-composer-feedback is-${escapeHtml(inquiryComposerFeedback.type)}" role="status" aria-live="polite">${escapeHtml(inquiryComposerFeedback.message)}</p>`
+        : '';
+    const historyError = appData.inquiryResponsesError
+        ? `<p class="inquiry-history-error">${escapeHtml(appData.inquiryResponsesError)}</p>`
+        : '';
+
+    return `
+        <div class="inquiry-detail-heading">
+            <button type="button" class="inquiry-back-button" data-inquiry-action="back">
+                <i data-lucide="arrow-left" aria-hidden="true"></i> Back to inquiries
+            </button>
+            <div class="inquiry-detail-title-row">
+                <div>
+                    <p class="inquiry-eyebrow">Patient inquiry</p>
+                    <h2>${escapeHtml(inquiry.patient)}</h2>
+                    <a href="mailto:${escapeHtml(inquiry.email)}" class="inquiry-detail-email">${escapeHtml(inquiry.email || 'No email provided')}</a>
+                </div>
+                <div class="inquiry-detail-statuses">
+                    <span class="inquiry-status-chip ${responseStatus === 'responded' ? 'is-responded' : responseStatus === 'pending' ? 'is-pending' : 'is-unclassified'}">
+                        ${responseStatus === 'responded' ? 'Responded' : responseStatus === 'pending' ? 'Pending reply' : 'Response unclassified'}
+                    </span>
+                    <span class="inquiry-status-chip ${resolutionStatus === 'resolved' ? 'is-resolved' : resolutionStatus === 'open' ? 'is-open' : 'is-unclassified'}">
+                        ${resolutionStatus === 'resolved' ? 'Resolved' : resolutionStatus === 'open' ? 'Open' : 'Resolution unclassified'}
+                    </span>
+                </div>
+            </div>
+        </div>
+
+        <div class="inquiry-message-card">
+            <dl class="inquiry-metadata-grid">
+                <div><dt>Contact number</dt><dd>${displayValue(inquiry.contactNumber)}</dd></div>
+                <div><dt>Category</dt><dd>${displayValue(inquiry.category)}</dd></div>
+                <div><dt>Submitted</dt><dd>${escapeHtml(formatInquiryDate(inquiry.createdAt))}</dd></div>
+                <div><dt>Subject</dt><dd>${displayValue(inquiry.subject)}</dd></div>
+            </dl>
+            <div class="inquiry-original-message">
+                <h3>Original message</h3>
+                <p>${escapeHtml(inquiry.question || 'No message provided.')}</p>
+            </div>
+        </div>
+
+        <section class="inquiry-composer-card" aria-labelledby="inquiry-composer-title">
+            <div class="inquiry-section-heading">
+                <div>
+                    <p class="inquiry-eyebrow">Email response</p>
+                    <h3 id="inquiry-composer-title">Compose a reply</h3>
+                </div>
+                <span class="inquiry-secure-label"><i data-lucide="shield-check" aria-hidden="true"></i> Sent securely via Gmail</span>
+            </div>
+            <form id="inquiry-reply-form" data-inquiry-id="${escapeHtml(inquiry.id)}" class="inquiry-reply-form">
+                <label>
+                    <span>To</span>
+                    <input type="email" value="${escapeHtml(inquiry.email)}" readonly required aria-label="Email recipient">
+                </label>
+                <label>
+                    <span>Subject</span>
+                    <input type="text" value="${escapeHtml(emailSubject)}" readonly>
+                </label>
+                <label>
+                    <span>Message</span>
+                    <textarea id="inquiry-reply-message" name="message" rows="6" maxlength="10000" required ${inquirySending ? 'disabled' : ''}
+                        placeholder="Write your response to the patient...">${escapeHtml(inquiryDrafts.get(String(inquiry.id)) || '')}</textarea>
+                </label>
+                ${feedback}
+                <div class="inquiry-composer-actions">
+                    <button type="button" class="inquiry-action-secondary" data-inquiry-action="cancel" data-inquiry-id="${escapeHtml(inquiry.id)}" ${inquirySending ? 'disabled' : ''}>Cancel</button>
+                    <button type="submit" class="inquiry-action-primary" ${!inquiry.email || inquirySending ? 'disabled' : ''}>
+                        <i data-lucide="${inquirySending ? 'loader-circle' : 'send'}" class="${inquirySending ? 'animate-spin' : ''}" aria-hidden="true"></i>
+                        ${inquirySending ? 'Sending…' : 'Send email'}
+                    </button>
+                </div>
+                ${inquiry.email ? `<a class="inquiry-gmail-fallback" href="${escapeHtml(gmailUrl)}" target="_blank" rel="noopener noreferrer">Open Gmail draft (fallback)</a>` : ''}
+            </form>
+        </section>
+
+        <section class="inquiry-history-card" aria-labelledby="inquiry-history-title">
+            <div class="inquiry-section-heading">
+                <div>
+                    <p class="inquiry-eyebrow">Communication log</p>
+                    <h3 id="inquiry-history-title">Previous replies</h3>
+                </div>
+                <span class="inquiry-history-count">${inquiryResponses.length}</span>
+            </div>
+            ${historyError}
+            ${inquiryResponses.length
+                ? `<div class="inquiry-response-history">${inquiryResponses.map(response => `
+                    <article class="inquiry-response-entry">
+                        <div class="inquiry-response-meta">
+                            <strong>${escapeHtml(response.sender)}</strong>
+                            <time>${escapeHtml(formatInquiryDate(response.sentAt))}</time>
+                        </div>
+                        <p class="inquiry-response-recipient">To ${escapeHtml(response.recipient)}</p>
+                        <p class="inquiry-response-body">${escapeHtml(response.body)}</p>
+                    </article>
+                `).join('')}</div>`
+                : `<p class="inquiry-history-empty">No email replies have been recorded for this inquiry.</p>`}
+        </section>
+
+        ${resolutionStatus !== 'resolved'
+            ? `<button type="button" class="inquiry-resolve-button" data-inquiry-action="resolve" data-inquiry-id="${escapeHtml(inquiry.id)}">Mark inquiry resolved</button>`
+            : ''}
+    `;
+}
+
+function createInquiryRequestId() {
+    if (window.crypto && typeof window.crypto.randomUUID === 'function') {
+        return window.crypto.randomUUID();
+    }
+    return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, character => {
+        const random = Math.random() * 16 | 0;
+        return (character === 'x' ? random : (random & 0x3 | 0x8)).toString(16);
+    });
+}
+
+async function getInquirySendErrorDetails(error) {
+    const defaultMessage = error?.message || 'Could not send this email. Your reply has been preserved.';
+    const response = error?.context;
+    if (!response || typeof response.clone !== 'function') {
+        return { message: defaultMessage, requiresNewRequestId: false };
+    }
+
+    try {
+        const payload = await response.clone().json();
+        const message = payload?.error || defaultMessage;
+        return {
+            message,
+            requiresNewRequestId: payload?.attemptStatus === 'failed'
+        };
+    } catch (parseError) {
+        console.error('Could not read the email service error response:', parseError);
+        return { message: defaultMessage, requiresNewRequestId: false };
+    }
+}
+
+async function sendInquiryResponse(id) {
+    const inquiry = appData.inquiries.find(item => String(item.id) === String(id));
+    const messageInput = document.getElementById('inquiry-reply-message');
+    const message = messageInput ? messageInput.value.trim() : '';
+    if (!inquiry || inquirySending) return;
+    if (!inquiry.email) {
+        inquiryComposerFeedback = {
+            inquiryId: inquiry.id,
+            type: 'error',
+            message: 'This inquiry does not have a recipient email address.'
+        };
+        renderInquiriesAndFeedback();
+        return;
+    }
+    if (!message) {
+        inquiryComposerFeedback = {
+            inquiryId: inquiry.id,
+            type: 'error',
+            message: 'Write a reply before sending.'
+        };
+        renderInquiriesAndFeedback();
+        return;
+    }
+
+    inquiryDrafts.set(String(inquiry.id), message);
+    const attemptKey = String(inquiry.id);
+    let sendAttempt = inquirySendAttempts.get(attemptKey);
+    if (!sendAttempt || sendAttempt.message !== message) {
+        sendAttempt = {
+            requestId: createInquiryRequestId(),
+            message
+        };
+        inquirySendAttempts.set(attemptKey, sendAttempt);
+        persistInquirySendAttempts();
+    }
+
+    inquirySending = true;
+    inquiryComposerFeedback = {
+        inquiryId: inquiry.id,
+        type: 'loading',
+        message: 'Sending your email…'
+    };
+    renderInquiriesAndFeedback();
+
+    try {
+        const { data, error } = await db.functions.invoke('send-inquiry-response', {
+            body: {
+                inquiryId: inquiry.id,
+                message,
+                requestId: sendAttempt.requestId
+            }
+        });
+        if (error) {
+            const sendError = new Error(data?.error || error.message);
+            sendError.context = error.context;
+            throw sendError;
+        }
+        if (!data?.sent) {
+            throw new Error(data?.error || 'The email service did not confirm delivery.');
+        }
+
+        inquiryDrafts.delete(String(inquiry.id));
+        inquirySendAttempts.delete(attemptKey);
+        persistInquirySendAttempts();
+        inquiry.responseStatus = 'responded';
+        inquiry.respondedAt = data.sentAt || new Date().toISOString();
+        inquiryComposerFeedback = {
+            inquiryId: inquiry.id,
+            type: data.warning ? 'warning' : 'success',
+            message: data.warning || 'Email sent successfully.'
+        };
+
+        try {
+            appData.inquiryResponses = await fetchInquiryResponses();
+            appData.inquiryResponsesError = '';
+        } catch (historyError) {
+            appData.inquiryResponsesError =
+                historyError.message || 'The response was sent, but history could not be refreshed.';
+            console.error('Could not refresh inquiry email history:', historyError);
+        }
+        try {
+            const activityError = await recordActivity(
+                'Sent an inquiry email response',
+                'Sent an email response to a patient inquiry.'
+            );
+            if (activityError) {
+                console.error('Email was sent, but activity logging failed:', activityError.message);
+            }
+        } catch (activityError) {
+            console.error('Email was sent, but activity logging failed:', activityError);
+        }
+    } catch (error) {
+        console.error('Could not send inquiry email response:', error);
+        const sendError = await getInquirySendErrorDetails(error);
+        if (sendError.requiresNewRequestId) {
+            inquirySendAttempts.delete(attemptKey);
+            persistInquirySendAttempts();
+        }
+        inquiryComposerFeedback = {
+            inquiryId: inquiry.id,
+            type: 'error',
+            message: sendError.message
+        };
+    } finally {
+        inquirySending = false;
+        renderInquiriesAndFeedback();
     }
 }
 
@@ -2651,14 +3126,14 @@ async function completeAppointment(id) {
 
 async function resolveInquiry(id) {
     const inq = appData.inquiries.find(i => String(i.id) === String(id));
-    if (!inq || inq.status === 'Responded') return;
+    if (!inq || inq.resolutionStatus === 'resolved') return;
 
     try {
         const { data: updatedInquiry, error } = await db
             .from('inquiries')
-            .update({ status: 'Responded' })
+            .update({ resolution_status: 'resolved' })
             .eq('inquiry_id', inq.id)
-            .select('inquiry_id, status')
+            .select('inquiry_id, resolution_status')
             .maybeSingle();
 
         if (error) throw error;
@@ -2666,11 +3141,11 @@ async function resolveInquiry(id) {
             throw new Error('No inquiry was updated. Check that your account has permission to update inquiries.');
         }
 
-        inq.status = updatedInquiry.status;
+        inq.resolutionStatus = updatedInquiry.resolution_status || 'resolved';
         renderInquiriesAndFeedback();
         const activityError = await recordActivity(
-            `Resolved inquiry from ${inq.patient}`,
-            'Marked the inquiry as responded.'
+            'Resolved a patient inquiry',
+            'Marked the inquiry as resolved.'
         );
         showToast(activityError
             ? `Inquiry resolved, but activity logging failed: ${activityError.message}`

@@ -3,3 +3,6 @@ verify_jwt = true
 
 [functions.admin-profiles]
 verify_jwt = true
+
+[functions.send-inquiry-response]
+verify_jwt = true
