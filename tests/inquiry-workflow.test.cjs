@@ -31,6 +31,19 @@ function resetInquiryAttempts(appContext = context) {
 
 const context = createAppContext();
 
+test('dashboard inquiry total matches the inquiries collection', () => {
+    const totalInquiries = { textContent: '' };
+    context.document.getElementById = id => id === 'dashboard-total-inquiries' ? totalInquiries : null;
+    vm.runInContext(`
+        appData.inquiries = [{ id: 1 }, { id: 2 }, { id: 3 }];
+        renderWeeklyTrafficChart = () => {};
+        renderReportMetrics = () => {};
+        renderDashboardMetrics();
+    `, context);
+
+    assert.equal(totalInquiries.textContent, '3');
+});
+
 test('selected inquiry shows a locked recipient, reply subject, and legacy Gmail fallback', () => {
     const inquiryContainer = { innerHTML: '', addEventListener() {} };
     const detailContainer = { innerHTML: '', addEventListener() {} };

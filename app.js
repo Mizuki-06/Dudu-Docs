@@ -1680,6 +1680,7 @@ async function deletePatient(index) {
 function renderDashboardMetrics() {
     const totalAppointments = document.getElementById('dashboard-total-appointments');
     const totalPatients = document.getElementById('dashboard-total-patients');
+    const totalInquiries = document.getElementById('dashboard-total-inquiries');
     const pendingAppointments = document.getElementById('dashboard-pending-appointments');
     const appointmentsNeedingOutcome = document.getElementById('dashboard-appointments-needing-outcome');
     const activeDoctors = document.getElementById('dashboard-active-doctors');
@@ -1688,6 +1689,7 @@ function renderDashboardMetrics() {
         totalAppointments.textContent = appData.appointmentsError ? '—' : appData.appointmentsTotal.toLocaleString();
     }
     if (totalPatients) totalPatients.textContent = appData.patients.length.toLocaleString();
+    if (totalInquiries) totalInquiries.textContent = appData.inquiries.length.toLocaleString();
     if (pendingAppointments) {
         const count = getPendingAppointmentCount();
         pendingAppointments.textContent = appData.appointmentsError ? '—' : count.toLocaleString();
