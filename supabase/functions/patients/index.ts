@@ -1,4 +1,12 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import {
+    getAuthenticatedStaffContext,
+    type AuthenticatedStaffContext
+} from "../_shared/staff-context.ts";
+import {
+    getSupabasePublishableKey,
+    getSupabaseServiceKey
+} from "../_shared/supabase-env.ts";
 
 const corsHeaders = {
     "Access-Control-Allow-Origin": "*",
@@ -78,8 +86,9 @@ Deno.serve(async (request: Request) => {
     if (!tokenMatch) return respond({ error: "Sign in with an authorized clinic account." }, 401);
 
     const supabaseUrl = Deno.env.get("SUPABASE_URL");
-    const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
-    if (!supabaseUrl || !serviceRoleKey) {
+    const serviceRoleKey = getSupabaseServiceKey();
+    const publishableKey = getSupabasePublishableKey();
+    if (!supabaseUrl || !serviceRoleKey || !publishableKey) {
         console.error("Missing required Supabase function environment variables.");
         return respond({ error: "Patient service is not configured." }, 500);
     }
@@ -91,22 +100,29 @@ Deno.serve(async (request: Request) => {
     const { data: { user }, error: authError } = await supabase.auth.getUser(tokenMatch[1]);
     if (authError || !user) return respond({ error: "Your session is invalid. Please sign in again." }, 401);
 
-    const { data: staff, error: staffError } = await supabase
-        .from("staff")
-        .select("staff_id, role, status")
-        .eq("auth_user_id", user.id)
-        .maybeSingle();
-    if (staffError) {
-        console.error("Could not verify patient-service staff role:", staffError.message);
+    let staffContext: AuthenticatedStaffContext[];
+    try {
+        staffContext = await getAuthenticatedStaffContext(
+            supabaseUrl,
+            publishableKey,
+            tokenMatch[1]
+        );
+    } catch (error) {
+        console.error(
+            "Could not verify patient-service authorization context:",
+            error instanceof Error ? error.message : String(error)
+        );
         return respond({ error: "Could not verify your clinic account." }, 500);
     }
 
-    const role = String(staff?.role || "").trim().toLowerCase();
-    const status = String(staff?.status || "").trim().toLowerCase();
-    if (!staff || status !== "active") {
-        return respond({ error: "This clinic account is inactive or unregistered." }, 403);
+    const staff = staffContext[0];
+    if (!staff) {
+        return respond({
+            error: "This clinic account is inactive, requires a password change, has not met MFA requirements, or needs a fresh sign-in."
+        }, 403);
     }
 
+    const role = staff.staff_role.trim().toLowerCase();
     const canViewPatients = ["admin", "clinic_staff", "doctor"].includes(role);
     const canManagePatients = role === "admin" || role === "clinic_staff";
     if (!canViewPatients) {

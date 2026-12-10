@@ -98,6 +98,22 @@ function getSessionTimeoutStorageKey(userId) {
     return `babydududocs_session_timeout_${userId}`;
 }
 
+function clearSensitiveApplicationData(userId = currentAuthUser?.id) {
+    localStorage.removeItem('babydududocs_current_user');
+    if (userId) {
+        localStorage.removeItem(getSessionActivityStorageKey(userId));
+        localStorage.removeItem(getSessionTimeoutStorageKey(userId));
+    }
+    sessionStorage.clear();
+    appData.patients = [];
+    appData.appointments = [];
+    appData.inquiries = [];
+    appData.inquiryResponses = [];
+    appData.activities = [];
+    inquiryDrafts.clear();
+    inquirySendAttempts.clear();
+}
+
 function getSessionTimeoutMinutes(userId) {
     try {
         const saved = JSON.parse(
@@ -168,9 +184,7 @@ function initializeSessionTimeout(userId) {
             const { error } = await db.auth.signOut({ scope: 'local' });
             if (error) throw error;
 
-            localStorage.removeItem('babydududocs_current_user');
-            localStorage.removeItem(activityKey);
-            sessionStorage.clear();
+            clearSensitiveApplicationData(userId);
             localStorage.setItem(timeoutKey, String(Date.now()));
             window.location.replace('index.html');
         } catch (error) {
@@ -211,6 +225,61 @@ function initializeSessionTimeout(userId) {
     });
 
     window.setInterval(checkSessionTimeout, 15000);
+}
+
+let staffAuthorizationCheckInProgress = false;
+
+async function checkCurrentStaffAuthorization() {
+    if (
+        staffAuthorizationCheckInProgress ||
+        !currentAuthUser?.id ||
+        document.body.dataset.page === 'change-password'
+    ) return;
+    staffAuthorizationCheckInProgress = true;
+
+    try {
+        const { data: staff, error: staffError } = await db
+            .from('staff')
+            .select('staff_id, status, must_change_password')
+            .eq('auth_user_id', currentAuthUser.id)
+            .maybeSingle();
+        if (staffError) throw staffError;
+
+        if (!staff || String(staff.status || '').toLowerCase() !== 'active') {
+            await db.auth.signOut({ scope: 'local' });
+            clearSensitiveApplicationData(currentAuthUser.id);
+            window.location.replace('index.html?account=inactive');
+            return;
+        }
+        if (staff.must_change_password === true) {
+            clearSensitiveApplicationData(currentAuthUser.id);
+            window.location.replace('change-password.html');
+            return;
+        }
+
+        const { data: context, error: contextError } =
+            await db.rpc('current_authenticated_staff_context');
+        if (contextError) throw contextError;
+        if (!Array.isArray(context) || !context.some(
+            item => String(item.staff_id) === String(staff.staff_id)
+        )) {
+            await db.auth.signOut({ scope: 'local' });
+            clearSensitiveApplicationData(currentAuthUser.id);
+            window.location.replace('index.html?session=refresh');
+        }
+    } catch (error) {
+        console.error('Could not refresh the staff authorization context:', error);
+    } finally {
+        staffAuthorizationCheckInProgress = false;
+    }
+}
+
+function initializeStaffAuthorizationMonitor() {
+    if (document.body.dataset.page === 'change-password') return;
+    window.setInterval(checkCurrentStaffAuthorization, 30000);
+    document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'visible') checkCurrentStaffAuthorization();
+    });
 }
 
 const NAVIGATION_ROLE_PERMISSIONS = Object.freeze({
@@ -328,7 +397,7 @@ async function initializeAuthenticatedUser() {
 
     const { data: staff, error: staffError } = await db
         .from('staff')
-        .select('staff_id, full_name, role, status')
+        .select('staff_id, full_name, role, status, must_change_password, password_changed_at')
         .eq('auth_user_id', user.id)
         .maybeSingle();
     if (staffError) {
@@ -340,10 +409,48 @@ async function initializeAuthenticatedUser() {
     const role = String(staff.role || '').trim().toLowerCase();
     const status = String(staff.status || '').trim().toLowerCase();
     if (status !== 'active') {
+        try {
+            await db.auth.signOut({ scope: 'local' });
+        } catch (signOutError) {
+            console.error('Could not clear the inactive account session:', signOutError);
+        }
+        clearSensitiveApplicationData(user.id);
+        window.location.replace('index.html?account=inactive');
         throw new Error('Your clinic account is inactive. Contact the administrator.');
     }
     if (!['admin', 'clinic_staff', 'doctor'].includes(role)) {
         throw new Error('Your clinic account has an unsupported role.');
+    }
+
+    const page = document.body.dataset.page;
+    const requiresPasswordChange = staff.must_change_password === true;
+    if (requiresPasswordChange && page !== 'change-password') {
+        localStorage.removeItem('babydududocs_current_user');
+        window.location.replace('change-password.html');
+        throw new Error('A password change is required before accessing the clinic portal.');
+    }
+    if (!requiresPasswordChange) {
+        const { data: staffContext, error: contextError } =
+            await db.rpc('current_authenticated_staff_context');
+        if (contextError) {
+            throw new Error(`Could not verify your clinic access: ${contextError.message}`);
+        }
+        if (!Array.isArray(staffContext) || !staffContext.some(
+            context => String(context.staff_id) === String(staff.staff_id)
+        )) {
+            try {
+                await db.auth.signOut({ scope: 'local' });
+            } catch (signOutError) {
+                console.error('Could not clear the stale clinic session:', signOutError);
+            }
+            clearSensitiveApplicationData(user.id);
+            window.location.replace('index.html?session=refresh');
+            throw new Error('Your session is no longer valid. Sign in again.');
+        }
+        if (page === 'change-password') {
+            window.location.replace('index.html');
+            throw new Error('This account no longer requires a password change.');
+        }
     }
 
     currentAuthUser = user;
@@ -352,7 +459,130 @@ async function initializeAuthenticatedUser() {
     applyNavigationPermissions(role);
 }
 
+function getPasswordRequirementState(password) {
+    return {
+        length: password.length >= 12 && password.length <= 128,
+        lower: /[a-z]/.test(password),
+        upper: /[A-Z]/.test(password),
+        number: /\d/.test(password)
+    };
+}
+
+function initializePasswordChangePage() {
+    const form = document.getElementById('password-change-form');
+    const currentPassword = document.getElementById('password-change-current');
+    const newPassword = document.getElementById('password-change-new');
+    const confirmPassword = document.getElementById('password-change-confirm');
+    const message = document.getElementById('password-change-message');
+    const submit = document.getElementById('password-change-submit');
+    if (!form || !currentPassword || !newPassword || !confirmPassword || !message || !submit) {
+        throw new Error('The password-change form is incomplete.');
+    }
+
+    const setMessage = text => {
+        message.textContent = text;
+        message.hidden = !text;
+    };
+    const updateRequirements = () => {
+        const state = getPasswordRequirementState(newPassword.value);
+        Object.entries(state).forEach(([rule, valid]) => {
+            document.querySelector(`[data-password-rule="${rule}"]`)
+                ?.classList.toggle('is-valid', valid);
+        });
+        return state;
+    };
+
+    document.querySelectorAll('[data-password-visibility]').forEach(button => {
+        button.addEventListener('click', () => {
+            const input = document.getElementById(button.dataset.passwordVisibility);
+            if (!input) return;
+            const visible = input.type === 'password';
+            input.type = visible ? 'text' : 'password';
+            button.textContent = visible ? 'Hide' : 'Show';
+            button.setAttribute('aria-label', `${visible ? 'Hide' : 'Show'} password`);
+        });
+    });
+    newPassword.addEventListener('input', () => {
+        updateRequirements();
+        setMessage('');
+    });
+    currentPassword.addEventListener('input', () => setMessage(''));
+    confirmPassword.addEventListener('input', () => setMessage(''));
+
+    form.addEventListener('submit', async event => {
+        event.preventDefault();
+        const passwordState = updateRequirements();
+        if (!Object.values(passwordState).every(Boolean)) {
+            setMessage('Meet every password requirement before continuing.');
+            return;
+        }
+        if (newPassword.value !== confirmPassword.value) {
+            setMessage('The new passwords do not match.');
+            return;
+        }
+        if (newPassword.value === currentPassword.value) {
+            setMessage('Choose a new password different from your temporary password.');
+            return;
+        }
+
+        submit.disabled = true;
+        submit.textContent = 'Updating...';
+        setMessage('');
+        try {
+            const { data, error } = await db.functions.invoke('complete-password-change', {
+                body: {
+                    currentPassword: currentPassword.value,
+                    newPassword: newPassword.value
+                }
+            });
+            if (error) {
+                let errorMessage = error.message || 'Could not change your password.';
+                if (error.context && typeof error.context.json === 'function') {
+                    try {
+                        const response = await error.context.json();
+                        errorMessage = response.error || errorMessage;
+                    } catch (readError) {
+                        console.error('Could not read the password-change error:', readError);
+                    }
+                }
+                throw new Error(errorMessage);
+            }
+            if (data?.success !== true || data?.requireFreshLogin !== true) {
+                throw new Error('The password-change service returned an invalid response.');
+            }
+
+            form.reset();
+            try {
+                const { error: signOutError } =
+                    await db.auth.signOut({ scope: 'local' });
+                if (signOutError) throw signOutError;
+            } catch (signOutError) {
+                console.error('Could not clear the completed password-change session:', signOutError);
+            }
+            clearSensitiveApplicationData(currentAuthUser?.id);
+            window.location.replace('index.html?password=changed');
+        } catch (error) {
+            setMessage(error.message || 'Could not change your password.');
+        } finally {
+            submit.disabled = false;
+            submit.textContent = 'Update Password';
+        }
+    });
+
+    document.getElementById('password-change-signout')
+        ?.addEventListener('click', settingsLogout);
+    updateRequirements();
+}
+
 function initializeRoleBasedControls() {
+    const addStaffAccountButton =
+        document.getElementById('add-staff-account-button');
+    if (addStaffAccountButton) {
+        const isAdmin = currentUserRole === 'admin';
+        addStaffAccountButton.hidden = !isAdmin;
+        addStaffAccountButton.classList.toggle('hidden', !isAdmin);
+    }
+
     const addPatientButton = document.getElementById('add-patient-button');
     if (addPatientButton) {
         addPatientButton.hidden = !canManagePatients();
@@ -386,6 +616,9 @@ function applyNavigationPermissions(role = '') {
 
 function enforcePageAccess() {
     const page = document.body.dataset.page;
+    if (page === 'change-password') {
+        return currentStaff?.must_change_password === true;
+    }
     const permissionKey = page === 'settings' ? 'system-settings' : page;
     const allowedRoles = NAVIGATION_ROLE_PERMISSIONS[permissionKey] || [];
 
@@ -541,7 +774,10 @@ async function fetchManagedStaffDirectory() {
         name: profile.full_name,
         specialty: profile.specialization || '',
         role: String(profile.role || '').trim().toLowerCase(),
-        status: String(profile.status || '').trim().toLowerCase()
+        status: String(profile.status || '').trim().toLowerCase(),
+        email: profile.email || '',
+        has_auth_account: profile.has_auth_account === true,
+        must_change_password: profile.must_change_password === true
     }));
     appData.staffDirectoryError = '';
 }
@@ -946,6 +1182,8 @@ function renderStaffDirectory() {
         const roleLabel = staff.role ? staff.role.replace(/_/g, ' ') : 'Staff';
         const role = String(staff.role || '').toLowerCase();
         const isDoctor = role === 'doctor' || role === 'physician';
+        const canResetPassword =
+            currentUserRole === 'admin' && staff.has_auth_account === true;
 
         return `
             <article class="staff-practitioner-card">
@@ -958,6 +1196,7 @@ function renderStaffDirectory() {
                     <span class="staff-status-badge staff-status-${escapeHtml(status || 'unknown')}">${statusLabel}</span>
                 </div>
                 <div class="staff-card-role">${escapeHtml(roleLabel)}</div>
+                ${staff.must_change_password ? '<p class="staff-account-required-note">Password change required at next sign-in.</p>' : ''}
                 <section class="staff-card-availability" aria-label="Availability">
                     <h3><i data-lucide="calendar-clock" aria-hidden="true"></i>Availability</h3>
                     ${availabilityContent}
@@ -969,6 +1208,14 @@ function renderStaffDirectory() {
                     ${currentUserRole === 'admin' && isDoctor ? `
                         <button type="button" class="staff-action-secondary" data-edit-schedule="${escapeHtml(staff.staff_id)}" aria-label="Edit schedule for ${escapeHtml(staff.name || 'staff profile')}">
                             <i data-lucide="pencil" aria-hidden="true"></i>Edit
+                        </button>
+                    ` : ''}
+                    ${canResetPassword ? `
+                        <button type="button" class="staff-action-secondary" data-reset-staff-password="${escapeHtml(staff.staff_id)}">
+                            <i data-lucide="key-round" aria-hidden="true"></i>Reset password
+                        </button>
+                        <button type="button" class="staff-action-secondary" data-staff-status-action="${status === 'active' ? 'deactivate' : 'reactivate'}" data-staff-id="${escapeHtml(staff.staff_id)}">
+                            <i data-lucide="${status === 'active' ? 'user-round-x' : 'user-round-check'}" aria-hidden="true"></i>${status === 'active' ? 'Deactivate' : 'Reactivate'}
                         </button>
                     ` : ''}
                 </div>
@@ -1332,6 +1579,265 @@ function closeStaffScheduleEditor() {
     lastStaffEditorTrigger?.focus();
 }
 
+let staffAccountMode = 'create';
+let staffAccountTargetId = null;
+let staffAccountRequestId = null;
+
+function setStaffAccountPasswordRequirements(password) {
+    const state = getPasswordRequirementState(password);
+    document.querySelectorAll('#staff-account-password-requirements [data-password-rule]')
+        .forEach(item => {
+            item.classList.toggle('is-valid', state[item.dataset.passwordRule] === true);
+        });
+    return state;
+}
+
+function showStaffAccountMessage(message) {
+    const element = document.getElementById('staff-account-message');
+    if (!element) return;
+    element.textContent = message;
+    element.hidden = !message;
+}
+
+function openStaffAccountModal(mode = 'create', staffId = null) {
+    const modal = document.getElementById('staff-account-modal');
+    const form = document.getElementById('staff-account-form');
+    if (!modal || !form) return;
+
+    const createFields = document.getElementById('staff-account-create-fields');
+    const resetTarget = document.getElementById('staff-account-reset-target');
+    const title = document.getElementById('staff-account-modal-title');
+    const passwordLabel = document.getElementById('staff-account-password-label');
+    const submit = document.getElementById('staff-account-submit');
+    const passwordInput = document.getElementById('staff-account-password');
+    const target = staffId && appData.staffDirectory.find(
+        staff => String(staff.staff_id) === String(staffId)
+    );
+
+    if (mode === 'reset' && !target) {
+        showToast('Could not find this staff account.');
+        return;
+    }
+
+    if (mode === 'create' && !staffAccountRequestId) form.reset();
+    if (mode === 'reset') {
+        form.reset();
+        staffAccountTargetId = target.staff_id;
+        staffAccountRequestId = null;
+    } else {
+        staffAccountTargetId = null;
+    }
+    staffAccountMode = mode;
+    createFields.hidden = mode !== 'create';
+    createFields.querySelectorAll('input, select').forEach(input => {
+        input.disabled = mode !== 'create';
+    });
+    resetTarget.hidden = mode !== 'reset';
+    resetTarget.textContent = mode === 'reset'
+        ? `Set a new temporary password for ${target.name || 'this staff member'}. They must change it at their next sign-in.`
+        : '';
+    title.textContent = mode === 'reset' ? 'Reset temporary password' : 'Add Staff Account';
+    passwordLabel.textContent = mode === 'reset' ? 'New temporary password' : 'Temporary password';
+    submit.textContent = mode === 'reset' ? 'Reset Password' : 'Create Account';
+    passwordInput.value = mode === 'create' ? passwordInput.value : '';
+    const roleInput = document.getElementById('staff-account-role');
+    const specializationField = document.getElementById('staff-account-specialization-field');
+    const specializationInput = document.getElementById('staff-account-specialization');
+    const showSpecialization = roleInput.value === 'doctor';
+    specializationField.hidden = !showSpecialization;
+    specializationInput.disabled = !showSpecialization || mode !== 'create';
+    showStaffAccountMessage('');
+    setStaffAccountPasswordRequirements(passwordInput.value);
+    modal.hidden = false;
+    modal.setAttribute('aria-hidden', 'false');
+    if (window.lucide) lucide.createIcons();
+    passwordInput.focus();
+}
+
+function closeStaffAccountModal() {
+    const modal = document.getElementById('staff-account-modal');
+    if (!modal) return;
+    modal.hidden = true;
+    modal.setAttribute('aria-hidden', 'true');
+    document.getElementById('staff-account-password').value = '';
+    document.getElementById('add-staff-account-button')?.focus();
+    if (staffAccountMode === 'reset') {
+        document.getElementById('staff-account-form')?.reset();
+        staffAccountTargetId = null;
+    }
+}
+
+async function callAdminProfiles(body) {
+    const { data, error } = await db.functions.invoke('admin-profiles', { body });
+    if (!error) return data;
+
+    let message = error.message || 'The staff account request failed.';
+    let confirmationRequired = false;
+    let upcomingAppointmentCount = 0;
+    let accountCreated = false;
+    if (error.context && typeof error.context.json === 'function') {
+        try {
+            const response = await error.context.json();
+            message = response.error || message;
+            confirmationRequired = response.confirmationRequired === true;
+            upcomingAppointmentCount = Number(response.upcomingAppointmentCount) || 0;
+            accountCreated = response.accountCreated === true;
+        } catch (readError) {
+            console.error('Could not read the staff account service error:', readError);
+        }
+    }
+    const requestError = new Error(message);
+    requestError.confirmationRequired = confirmationRequired;
+    requestError.upcomingAppointmentCount = upcomingAppointmentCount;
+    requestError.accountCreated = accountCreated;
+    throw requestError;
+}
+
+async function refreshManagedStaffDirectory() {
+    await fetchManagedStaffDirectory();
+    renderStaffDirectory();
+}
+
+async function submitStaffAccountForm(event) {
+    event.preventDefault();
+    if (!event.currentTarget.checkValidity()) {
+        event.currentTarget.reportValidity();
+        return;
+    }
+    const passwordInput = document.getElementById('staff-account-password');
+    const password = passwordInput.value;
+    const requirements = setStaffAccountPasswordRequirements(password);
+    if (!Object.values(requirements).every(Boolean)) {
+        showStaffAccountMessage('Meet every temporary password requirement before continuing.');
+        return;
+    }
+
+    const submitButton = document.getElementById('staff-account-submit');
+    submitButton.disabled = true;
+    const originalLabel = staffAccountMode === 'reset' ? 'Reset Password' : 'Create Account';
+    submitButton.textContent = staffAccountMode === 'reset' ? 'Resetting...' : 'Creating...';
+    showStaffAccountMessage('');
+
+    try {
+        let response;
+        if (staffAccountMode === 'reset') {
+            response = await callAdminProfiles({
+                action: 'reset-password',
+                staffId: String(staffAccountTargetId),
+                temporaryPassword: password
+            });
+        } else {
+            const requestId = staffAccountRequestId ||
+                (window.crypto?.randomUUID ? window.crypto.randomUUID() : null);
+            if (!requestId) throw new Error('Secure account request IDs are not available in this browser.');
+            staffAccountRequestId = requestId;
+            response = await callAdminProfiles({
+                action: 'create',
+                requestId,
+                fullName: document.getElementById('staff-account-name').value.trim(),
+                email: document.getElementById('staff-account-email').value.trim(),
+                role: document.getElementById('staff-account-role').value,
+                specialization: document.getElementById('staff-account-specialization').value.trim(),
+                temporaryPassword: password
+            });
+        }
+
+        passwordInput.value = '';
+        staffAccountRequestId = null;
+        closeStaffAccountModal();
+        await refreshManagedStaffDirectory();
+        showToast(staffAccountMode === 'reset'
+            ? 'Temporary password reset. The staff member must change it at next sign-in.'
+            : response?.confirmationEmailSent
+                ? 'Staff account created. A confirmation email was sent.'
+                : 'Staff account created.');
+    } catch (error) {
+        if (error.accountCreated) {
+            showStaffAccountMessage(`${error.message} The account exists but remains unconfirmed.`);
+        } else {
+            showStaffAccountMessage(error.message || 'Could not save this staff account.');
+        }
+    } finally {
+        submitButton.disabled = false;
+        submitButton.textContent = originalLabel;
+    }
+}
+
+async function handleStaffAccountStatusAction(action, staffId) {
+    const staff = appData.staffDirectory.find(
+        item => String(item.staff_id) === String(staffId)
+    );
+    if (!staff) {
+        showToast('Could not find this staff account.');
+        return;
+    }
+
+    try {
+        let response;
+        try {
+            response = await callAdminProfiles({ action, staffId });
+        } catch (error) {
+            if (action !== 'deactivate' || !error.confirmationRequired) throw error;
+            const count = error.upcomingAppointmentCount;
+            const warning = count === 1
+                ? 'This doctor has 1 upcoming appointment. It will remain unchanged. Deactivate this account?'
+                : `This doctor has ${count} upcoming appointments. They will remain unchanged. Deactivate this account?`;
+            if (!window.confirm(warning)) return;
+            response = await callAdminProfiles({
+                action,
+                staffId,
+                confirmUpcomingAppointments: true
+            });
+        }
+        await refreshManagedStaffDirectory();
+        showToast(response?.profile?.status === 'inactive'
+            ? 'Staff account deactivated.'
+            : 'Staff account reactivated.');
+    } catch (error) {
+        showToast(error.message || 'Could not update this staff account.');
+    }
+}
+
+function initializeStaffAccountControls() {
+    const modal = document.getElementById('staff-account-modal');
+    const form = document.getElementById('staff-account-form');
+    if (!modal || !form) return;
+
+    const addButton = document.getElementById('add-staff-account-button');
+    addButton?.addEventListener('click', () => openStaffAccountModal());
+    document.getElementById('staff-account-close')
+        ?.addEventListener('click', closeStaffAccountModal);
+    document.getElementById('staff-account-cancel')
+        ?.addEventListener('click', closeStaffAccountModal);
+    modal.addEventListener('click', event => {
+        if (event.target === modal) closeStaffAccountModal();
+    });
+    document.getElementById('staff-account-role')?.addEventListener('change', event => {
+        const visible = event.target.value === 'doctor';
+        const field = document.getElementById('staff-account-specialization-field');
+        const input = document.getElementById('staff-account-specialization');
+        field.hidden = !visible;
+        input.disabled = !visible;
+        if (!visible) input.value = '';
+    });
+    document.getElementById('staff-account-password')?.addEventListener('input', event => {
+        setStaffAccountPasswordRequirements(event.target.value);
+        showStaffAccountMessage('');
+    });
+    document.getElementById('staff-account-password-toggle')
+        ?.addEventListener('click', event => {
+            const input = document.getElementById('staff-account-password');
+            const visible = input.type === 'password';
+            input.type = visible ? 'text' : 'password';
+            event.currentTarget.textContent = visible ? 'Hide' : 'Show';
+            event.currentTarget.setAttribute(
+                'aria-label',
+                `${visible ? 'Hide' : 'Show'} temporary password`
+            );
+        });
+    form.addEventListener('submit', submitStaffAccountForm);
+}
+
 function initializeStaffDirectoryControls() {
     const searchInput = document.getElementById('staff-search-input');
     const filterToggle = document.getElementById('staff-filter-toggle');
@@ -1374,8 +1880,24 @@ function initializeStaffDirectoryControls() {
             return;
         }
         const editButton = event.target.closest('[data-edit-schedule]');
-        if (editButton) openStaffScheduleEditor(editButton.dataset.editSchedule);
+        if (editButton) {
+            openStaffScheduleEditor(editButton.dataset.editSchedule);
+            return;
+        }
+        const resetButton = event.target.closest('[data-reset-staff-password]');
+        if (resetButton) {
+            openStaffAccountModal('reset', resetButton.dataset.resetStaffPassword);
+            return;
+        }
+        const statusButton = event.target.closest('[data-staff-status-action]');
+        if (statusButton) {
+            handleStaffAccountStatusAction(
+                statusButton.dataset.staffStatusAction,
+                statusButton.dataset.staffId
+            );
+        }
     });
+    initializeStaffAccountControls();
     document.getElementById('staff-schedule-close')?.addEventListener('click', closeStaffSchedule);
     dialog?.addEventListener('click', event => {
         if (event.target === dialog) closeStaffSchedule();
@@ -1410,6 +1932,7 @@ function initializeStaffDirectoryControls() {
         if (event.key !== 'Escape') return;
         closeStaffSchedule();
         closeStaffScheduleEditor();
+        closeStaffAccountModal();
     });
 }
 
@@ -3165,12 +3688,7 @@ async function settingsLogout() {
         const { error } = await db.auth.signOut();
         if (error) throw error;
 
-        if (currentAuthUser?.id) {
-            localStorage.removeItem(getSessionActivityStorageKey(currentAuthUser.id));
-            localStorage.removeItem(getSessionTimeoutStorageKey(currentAuthUser.id));
-        }
-        localStorage.removeItem('babydududocs_current_user');
-        sessionStorage.clear();
+        clearSensitiveApplicationData(currentAuthUser?.id);
         window.location.href = 'index.html';
     } catch (error) {
         console.error('Could not log out:', error);
@@ -3684,7 +4202,12 @@ window.addEventListener('load', function() {
             await initializeAuthenticatedUser();
             if (!enforcePageAccess()) return;
             initializeSessionTimeout(currentAuthUser.id);
+            initializeStaffAuthorizationMonitor();
             initializeRoleBasedControls();
+            if (document.body.dataset.page === 'change-password') {
+                initializePasswordChangePage();
+                return;
+            }
             if (
                 document.body.dataset.page === 'settings' &&
                 typeof settingsInitializeMfa === 'function'

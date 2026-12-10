@@ -814,7 +814,7 @@
 
             const { data: staff, error: staffError } = await db
                 .from("staff")
-                .select("staff_id, full_name, role, status")
+                .select("staff_id, full_name, role, status, must_change_password")
                 .eq("auth_user_id", user.id)
                 .maybeSingle();
 
@@ -845,6 +845,19 @@
                 throw new Error(
                     "This account is not authorized for the clinic portal."
                 );
+            }
+
+            if (staff.must_change_password === true) {
+                localStorage.removeItem("babydududocs_current_user");
+
+                if (rememberMe === true) {
+                    localStorage.setItem("rememberedEmail", email);
+                } else if (rememberMe === false) {
+                    localStorage.removeItem("rememberedEmail");
+                }
+
+                window.location.href = "change-password.html";
+                return;
             }
 
             const fullName = String(staff.full_name || "").trim() || email;
@@ -978,6 +991,13 @@
                     }
 
                     localStorage.removeItem("babydududocs_current_user");
+                    localStorage.removeItem(
+                        `babydududocs_last_activity_${authenticatedUserId}`
+                    );
+                    localStorage.removeItem(
+                        `babydududocs_session_timeout_${authenticatedUserId}`
+                    );
+                    sessionStorage.clear();
                 }
 
                 showMessage(

@@ -1,4 +1,12 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import {
+    getAuthenticatedStaffContext,
+    type AuthenticatedStaffContext
+} from "../_shared/staff-context.ts";
+import {
+    getSupabasePublishableKey,
+    getSupabaseServiceKey
+} from "../_shared/supabase-env.ts";
 
 const corsHeaders = {
     "Access-Control-Allow-Origin": "*",
@@ -50,6 +58,40 @@ function createRawEmail(sender: string, recipient: string, subject: string, body
     return encodeBase64Url(mimeMessage);
 }
 
+function getGmailEndpoints(supabaseUrl: string) {
+    const mockUrl = Deno.env.get("GMAIL_MOCK_URL");
+    if (!mockUrl) {
+        return {
+            token: "https://oauth2.googleapis.com/token",
+            identity: "https://openidconnect.googleapis.com/v1/userinfo",
+            send: "https://gmail.googleapis.com/gmail/v1/users/me/messages/send"
+        };
+    }
+
+    const localSupabaseHosts = ["kong", "localhost", "127.0.0.1"];
+    const localMockHosts = ["host.docker.internal", "localhost", "127.0.0.1", "::1"];
+    const supabaseHost = new URL(supabaseUrl).hostname.toLowerCase();
+    const mockBase = new URL(mockUrl);
+    if (
+        !localSupabaseHosts.includes(supabaseHost) ||
+        mockBase.protocol !== "http:" ||
+        !localMockHosts.includes(mockBase.hostname.toLowerCase()) ||
+        mockBase.username ||
+        mockBase.password ||
+        mockBase.search ||
+        mockBase.hash
+    ) {
+        throw new Error("GMAIL_MOCK_URL is only permitted for local Supabase and loopback mock hosts.");
+    }
+    if (!mockBase.pathname.endsWith("/")) mockBase.pathname += "/";
+
+    return {
+        token: new URL("oauth/token", mockBase).href,
+        identity: new URL("userinfo", mockBase).href,
+        send: new URL("messages/send", mockBase).href
+    };
+}
+
 async function updateResponseAttempt(
     supabase: ReturnType<typeof createClient>,
     requestId: string,
@@ -83,8 +125,9 @@ Deno.serve(async (request: Request) => {
     if (!tokenMatch) return respond({ error: "Sign in with an authorized clinic account." }, 401);
 
     const supabaseUrl = Deno.env.get("SUPABASE_URL");
-    const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
-    if (!supabaseUrl || !serviceRoleKey) {
+    const serviceRoleKey = getSupabaseServiceKey();
+    const publishableKey = getSupabasePublishableKey();
+    if (!supabaseUrl || !serviceRoleKey || !publishableKey) {
         console.error("Missing required Supabase function environment variables.");
         return respond({ error: "Email service is not configured." }, 500);
     }
@@ -98,20 +141,27 @@ Deno.serve(async (request: Request) => {
         return respond({ error: "Your session is invalid. Please sign in again." }, 401);
     }
 
-    const { data: staff, error: staffError } = await supabase
-        .from("staff")
-        .select("role, status")
-        .eq("auth_user_id", user.id)
-        .maybeSingle();
-    if (staffError) {
-        console.error("Could not verify inquiry email staff role:", staffError.message);
+    let staffContext: AuthenticatedStaffContext[];
+    try {
+        staffContext = await getAuthenticatedStaffContext(
+            supabaseUrl,
+            publishableKey,
+            tokenMatch[1]
+        );
+    } catch (error) {
+        console.error(
+            "Could not verify inquiry email authorization context:",
+            error instanceof Error ? error.message : String(error)
+        );
         return respond({ error: "Could not verify your clinic account." }, 500);
     }
 
-    const role = String(staff?.role || "").trim().toLowerCase();
-    const status = String(staff?.status || "").trim().toLowerCase();
-    if (!staff || status !== "active" || !["admin", "clinic_staff"].includes(role)) {
-        return respond({ error: "Only active admins and clinic staff can send inquiry replies." }, 403);
+    const staff = staffContext[0];
+    const role = staff?.staff_role.trim().toLowerCase() || "";
+    if (!staff || !["admin", "clinic_staff"].includes(role)) {
+        return respond({
+            error: "Only admins and clinic staff with a current, fully authorized session can send inquiry replies."
+        }, 403);
     }
 
     let payload: unknown;
@@ -194,6 +244,14 @@ Deno.serve(async (request: Request) => {
         return respond({ error: "Gmail sending is not configured. Contact an administrator." }, 503);
     }
 
+    let gmailEndpoints: ReturnType<typeof getGmailEndpoints>;
+    try {
+        gmailEndpoints = getGmailEndpoints(supabaseUrl);
+    } catch (error) {
+        console.error("Gmail mock configuration is invalid:", error);
+        return respond({ error: "Gmail sending is not configured safely." }, 500);
+    }
+
     const rawSubject = String(inquiry.subject || "Your inquiry to Baby Dudu Docs")
         .replace(/[\r\n]+/g, " ")
         .trim()
@@ -238,7 +296,7 @@ Deno.serve(async (request: Request) => {
 
     let accessToken: string;
     try {
-        const tokenResponse = await fetch("https://oauth2.googleapis.com/token", {
+        const tokenResponse = await fetch(gmailEndpoints.token, {
             method: "POST",
             headers: { "Content-Type": "application/x-www-form-urlencoded" },
             body: new URLSearchParams({
@@ -263,7 +321,7 @@ Deno.serve(async (request: Request) => {
     let sentAt = "";
     try {
         const identityResponse = await fetch(
-            "https://openidconnect.googleapis.com/v1/userinfo",
+            gmailEndpoints.identity,
             { headers: { Authorization: `Bearer ${accessToken}` } }
         );
         if (!identityResponse.ok) {
@@ -284,7 +342,7 @@ Deno.serve(async (request: Request) => {
         let gmailResponse: Response;
         try {
             gmailResponse = await fetch(
-                "https://gmail.googleapis.com/gmail/v1/users/me/messages/send",
+                gmailEndpoints.send,
                 {
                     method: "POST",
                     headers: {
