@@ -31,11 +31,16 @@ const reportRules = vm.runInContext(`({
     getReportDateKey,
     getReportDateRangeForPreset,
     getReportAppointments,
+    getReportAppointmentHref,
     getUniquePatientRecordCount,
     getActiveDoctorCount,
     getMonthlyPatientTraffic,
     getPendingAppointmentCount,
     getAppointmentsNeedingOutcomeCount
+})`, context);
+const appointmentViewRules = vm.runInContext(`({
+    getFilteredAppointments,
+    initializeAppointmentReportFilter
 })`, context);
 
 test('report date ranges include the full local day, week, month, and year', () => {
@@ -80,6 +85,49 @@ test('report metrics use inclusive appointment dates, unique patient IDs, and ac
         { status: 'inactive' },
         { status: 'Active' }
     ]), 2);
+});
+
+test('report appointment links apply the selected range and matching status in Appointments', () => {
+    context.URLSearchParams = URLSearchParams;
+    context.document.getElementById = () => null;
+    vm.runInContext(`
+        activeReportDateRange = { from: '2026-02-01', to: '2026-02-28' };
+        reportDateRangeError = '';
+        appData.appointments = [
+            { id: 1, date: '2026-02-01', status: 'Confirmed' },
+            { id: 2, date: '2026-02-28', status: 'Needs Review' },
+            { id: 3, date: '2026-02-15', status: 'Completed' },
+            { id: 4, date: '2026-03-01', status: 'Confirmed' }
+        ];
+    `, context);
+
+    const pendingHref = reportRules.getReportAppointmentHref('pending');
+    assert.equal(
+        pendingHref,
+        'appointments.html?report_status=pending&from=2026-02-01&to=2026-02-28'
+    );
+    context.window.location = {
+        search: new URL(pendingHref, 'http://localhost/').search
+    };
+    appointmentViewRules.initializeAppointmentReportFilter();
+    assert.equal(
+        reportRules.getReportAppointmentHref('needs-outcome'),
+        'appointments.html?report_status=needs-outcome&from=2026-02-01&to=2026-02-28'
+    );
+    assert.deepEqual(
+        JSON.parse(JSON.stringify(appointmentViewRules.getFilteredAppointments().map(appointment => appointment.id))),
+        [1, 2]
+    );
+
+    const outcomeHref = reportRules.getReportAppointmentHref('needs-outcome');
+    context.window.location = {
+        search: new URL(outcomeHref, 'http://localhost/').search
+    };
+    appointmentViewRules.initializeAppointmentReportFilter();
+    assert.deepEqual(
+        JSON.parse(JSON.stringify(appointmentViewRules.getFilteredAppointments().map(appointment => appointment.id))),
+        [2]
+    );
 });
 
 test('monthly patient traffic counts distinct linked patients and omits unlinked records', () => {
@@ -138,7 +186,8 @@ test('staff directory search and role/status filters apply to rendered records',
 
     assert.match(elements['staff-grid-container'].innerHTML, /Dr\. Mark Gabuco/);
     assert.doesNotMatch(elements['staff-grid-container'].innerHTML, /Myleen Manzano/);
-    assert.match(elements['staff-grid-container'].innerHTML, /data-edit-schedule="1"/);
+    assert.match(elements['staff-grid-container'].innerHTML, /data-edit-staff-profile="1"/);
+    assert.doesNotMatch(elements['staff-grid-container'].innerHTML, /data-edit-schedule=/);
 
     elements['staff-search-input'].value = 'Myleen';
     vm.runInContext(`
@@ -154,12 +203,14 @@ test('full schedule view groups every record by weekday and retains schedule typ
         'staff-schedule-dialog': { hidden: true, setAttribute() {} },
         'staff-schedule-title': { textContent: '' },
         'staff-schedule-content': { innerHTML: '' },
+        'staff-schedule-edit': { hidden: true, dataset: {} },
         'staff-schedule-close': { focus() {} }
     };
     context.document.getElementById = id => elements[id] || null;
     context.document.activeElement = { focus() {} };
     vm.runInContext(`
-        appData.staffDirectory = [{ staff_id: 7, name: 'Dr. Marj Sibayan' }];
+        currentUserRole = 'admin';
+        appData.staffDirectory = [{ staff_id: 7, name: 'Dr. Marj Sibayan', role: 'doctor' }];
         appData.staffAvailability = [
             { staff_id: 7, day_of_week: 'Tuesday', start_time: '15:00:00', end_time: '17:00:00', schedule_type: 'on_call' },
             { staff_id: 7, day_of_week: 'Monday', start_time: '10:00:00', end_time: '12:00:00', schedule_type: 'regular' },
@@ -175,6 +226,8 @@ test('full schedule view groups every record by weekday and retains schedule typ
     assert.match(schedule, /Regular/);
     assert.match(schedule, /On Call/);
     assert.match(schedule, /03:00 PM - 05:00 PM/);
+    assert.equal(elements['staff-schedule-edit'].hidden, false);
+    assert.equal(elements['staff-schedule-edit'].dataset.staffId, '7');
 });
 
 test('schedule Edit opens the in-page editor instead of navigating to Settings', () => {

@@ -226,11 +226,8 @@
                         patient_name: patientName,
                         contact_number: contactNumber || null,
                         email: patientEmail,
-                        patient_id: null,
                         subject: `[${inquiryCategory}] ${subject}`,
-                        message: message,
-                        status: 'Pending',
-                        source: 'web'
+                        message: message
                     });
 
                 if (error) throw error;

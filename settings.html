@@ -230,8 +230,8 @@
         <section id="section-settings"
                  class="space-y-6 max-w-5xl mx-auto">
 
-            <!-- PAGE TITLE AND BUTTONS -->
-            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <!-- PAGE TITLE -->
+            <div>
 
                 <div>
                     <h1 class="text-2xl font-bold text-slate-900">
@@ -243,140 +243,9 @@
                     </p>
                 </div>
 
-                <div class="flex gap-2">
-
-                    <button type="button"
-                            id="settings-cancel-button"
-                            onclick="settingsCancelChanges()"
-                            class="px-4 py-2 rounded-xl border bg-white text-sm">
-                        Cancel
-                    </button>
-
-                    <button type="button"
-                            id="settings-save-button"
-                            onclick="settingsSaveChanges()"
-                            disabled
-                            class="px-4 py-2 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-sm font-semibold">
-                        Save changes
-                    </button>
-
-                </div>
             </div>
 
-            <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
-
-                <!-- STAFF PROFILE MANAGEMENT -->
-                <div class="settings-card">
-
-                    <div class="settings-heading">
-
-                        <span class="settings-icon">
-                            <i data-lucide="users-round"></i>
-                        </span>
-
-                        <div>
-                            <h2>Staff profiles</h2>
-                            <p>
-                                Only administrators can change staff profile details.
-                            </p>
-                        </div>
-
-                    </div>
-
-                    <label class="settings-label block mt-4">
-                        Select profile
-
-                        <select id="settings-profile-select"
-                                class="settings-input"
-                                disabled>
-
-                            <option value="">
-                                Loading profiles...
-                            </option>
-
-                        </select>
-                    </label>
-
-                    <p id="settings-profile-error"
-                       class="hidden mt-3 rounded-xl border border-rose-200 bg-rose-50 p-3 text-sm text-rose-700"
-                       role="alert">
-                    </p>
-
-                    <div id="settings-profile-fields"
-                         class="grid grid-cols-1 sm:grid-cols-2 gap-3 mt-4"
-                         hidden>
-
-                        <label class="settings-label">
-                            Full name
-
-                            <input id="settings-name"
-                                   required
-                                   autocomplete="name"
-                                   class="settings-input">
-                        </label>
-
-                        <label class="settings-label">
-                            Email address
-
-                            <input id="settings-email"
-                                   type="email"
-                                   required
-                                   autocomplete="email"
-                                   class="settings-input">
-                        </label>
-
-                        <label class="settings-label">
-                            Role
-
-                            <select id="settings-role"
-                                    class="settings-input">
-
-                                <option value="admin">
-                                    Admin
-                                </option>
-
-                                <option value="clinic_staff">
-                                    Clinic Staff
-                                </option>
-
-                                <option value="doctor">
-                                    Doctor
-                                </option>
-
-                            </select>
-                        </label>
-
-                        <label class="settings-label">
-                            Specialization
-
-                            <input id="settings-specialization"
-                                   class="settings-input">
-                        </label>
-
-                        <label class="settings-label">
-                            Status
-
-                            <select id="settings-status"
-                                    class="settings-input">
-
-                                <option value="active">
-                                    Active
-                                </option>
-
-                                <option value="inactive">
-                                    Inactive
-                                </option>
-
-                            </select>
-                        </label>
-
-                    </div>
-
-                    <p id="settings-profile-link-note"
-                       class="settings-note mt-3">
-                    </p>
-
-                </div>
+            <div class="grid grid-cols-1 gap-5">
 
                 <!-- SECURITY -->
                 <div class="settings-card">
@@ -1561,7 +1430,7 @@
                             action: "update",
 
                             staffId:
-                                selectedProfile.staff_id,
+                                String(selectedProfile.staff_id),
 
                             profile
 
@@ -1875,54 +1744,6 @@
             "DOMContentLoaded",
 
             function () {
-
-                settingsLoad();
-
-                document.getElementById(
-                    "settings-profile-select"
-                ).addEventListener(
-
-                    "change",
-
-                    function (event) {
-
-                        if (settingsProfileFormIsDirty()) {
-
-                            if (
-
-                                !confirm(
-                                    "Discard changes to this profile?"
-                                )
-
-                            ) {
-
-                                event.target.value =
-                                    String(
-                                        selectedProfile.staff_id
-                                    );
-
-                                return;
-                            }
-                        }
-
-                        const profile =
-                            managedProfiles.find(
-
-                                item =>
-
-                                    String(item.staff_id) ===
-
-                                    event.target.value
-
-                            );
-
-                        settingsClearProfileError();
-
-                        settingsPopulateProfile(
-                            profile || null
-                        );
-                    }
-                );
 
                 if (window.lucide) {
 

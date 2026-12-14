@@ -113,6 +113,10 @@
                     <h1 class="text-2xl font-bold text-slate-900">Staff & Practitioner Management</h1>
                     <p class="text-slate-500 text-sm">Browse staff profiles, availability, and account status.</p>
                 </div>
+                <button id="add-staff-account-button" type="button" class="hidden inline-flex items-center gap-2 rounded-2xl bg-brand-600 px-5 py-2.5 font-semibold text-white shadow-md shadow-brand-500/20 transition hover:bg-brand-700">
+                    <i data-lucide="user-plus" class="h-5 w-5" aria-hidden="true"></i>
+                    Add Staff Account
+                </button>
             </div>
 
             <div class="staff-directory-toolbar">
@@ -158,6 +162,11 @@
                 </button>
             </div>
             <div id="staff-schedule-content" class="staff-schedule-content"></div>
+            <div class="staff-schedule-dialog-actions">
+                <button type="button" id="staff-schedule-edit" class="staff-action-secondary" hidden>
+                    <i data-lucide="pencil" aria-hidden="true"></i>Edit schedule
+                </button>
+            </div>
         </div>
     </div>
     <div id="staff-schedule-editor" class="staff-schedule-overlay" role="dialog" aria-modal="true" aria-labelledby="staff-schedule-editor-title" aria-hidden="true" hidden>
@@ -217,6 +226,106 @@
                     </div>
                 </form>
             </div>
+        </div>
+    </div>
+    <div id="staff-profile-modal" class="staff-schedule-overlay" role="dialog" aria-modal="true" aria-labelledby="staff-profile-modal-title" aria-hidden="true" hidden>
+        <div class="staff-schedule-dialog staff-profile-dialog">
+            <div class="staff-schedule-dialog-header">
+                <div>
+                    <p class="staff-schedule-eyebrow">Administrator account management</p>
+                    <h2 id="staff-profile-modal-title" class="staff-schedule-title">Edit staff profile</h2>
+                </div>
+                <button type="button" id="staff-profile-close" class="staff-icon-button" aria-label="Close staff profile editor">
+                    <i data-lucide="x" aria-hidden="true"></i>
+                </button>
+            </div>
+            <form id="staff-profile-form" class="staff-account-form">
+                <label class="staff-editor-field">
+                    <span>Full name</span>
+                    <input id="staff-profile-name" type="text" maxlength="200" autocomplete="name" required>
+                </label>
+                <label class="staff-editor-field">
+                    <span>Email address</span>
+                    <input id="staff-profile-email" type="email" maxlength="254" autocomplete="email" required>
+                </label>
+                <label class="staff-editor-field">
+                    <span>Role</span>
+                    <select id="staff-profile-role" required>
+                        <option value="admin">Admin</option>
+                        <option value="clinic_staff">Clinic Staff</option>
+                        <option value="doctor">Doctor</option>
+                    </select>
+                </label>
+                <label class="staff-editor-field">
+                    <span>Specialization</span>
+                    <input id="staff-profile-specialization" type="text" maxlength="200">
+                </label>
+                <p id="staff-profile-email-note" class="staff-profile-email-note" hidden></p>
+                <p id="staff-profile-error" class="staff-schedule-editor-message" role="alert" hidden></p>
+                <div class="staff-schedule-editor-actions">
+                    <button type="button" id="staff-profile-cancel" class="staff-action-secondary">Cancel</button>
+                    <button type="submit" id="staff-profile-save" class="staff-action-primary">Save profile</button>
+                </div>
+            </form>
+        </div>
+    </div>
+    <div id="staff-account-modal" class="staff-schedule-overlay" role="dialog" aria-modal="true" aria-labelledby="staff-account-modal-title" aria-hidden="true" hidden>
+        <div class="staff-schedule-dialog staff-account-dialog">
+            <div class="staff-schedule-dialog-header">
+                <div>
+                    <p class="staff-schedule-eyebrow">Administrator account management</p>
+                    <h2 id="staff-account-modal-title" class="staff-schedule-title">Add Staff Account</h2>
+                </div>
+                <button type="button" id="staff-account-close" class="staff-icon-button" aria-label="Close staff account form">
+                    <i data-lucide="x" aria-hidden="true"></i>
+                </button>
+            </div>
+            <form id="staff-account-form" class="staff-account-form">
+                <div id="staff-account-create-fields" class="staff-account-fields">
+                    <label class="staff-editor-field">
+                        <span>Full name</span>
+                        <input id="staff-account-name" type="text" maxlength="200" autocomplete="name" required>
+                    </label>
+                    <label class="staff-editor-field">
+                        <span>Email address</span>
+                        <input id="staff-account-email" type="email" maxlength="254" autocomplete="email" required>
+                    </label>
+                    <label class="staff-editor-field">
+                        <span>Role</span>
+                        <select id="staff-account-role" required>
+                            <option value="clinic_staff">Clinic Staff</option>
+                            <option value="doctor">Doctor</option>
+                            <option value="admin">Admin</option>
+                        </select>
+                    </label>
+                    <label id="staff-account-specialization-field" class="staff-editor-field" hidden>
+                        <span>Specialization</span>
+                        <input id="staff-account-specialization" type="text" maxlength="200" autocomplete="organization-title">
+                    </label>
+                </div>
+                <p id="staff-account-setup-note" class="staff-account-setup-note">
+                    A secure confirmation and password-setup link will be sent to this email address.
+                </p>
+                <p id="staff-account-reset-target" class="staff-account-reset-target" hidden></p>
+                <label id="staff-account-password-field" class="staff-editor-field" hidden>
+                    <span id="staff-account-password-label">Temporary password</span>
+                    <span class="staff-account-password-field">
+                        <input id="staff-account-password" type="password" minlength="12" maxlength="128" autocomplete="new-password" disabled>
+                        <button type="button" id="staff-account-password-toggle" class="staff-account-password-toggle" aria-label="Show temporary password">Show</button>
+                    </span>
+                </label>
+                <ul id="staff-account-password-requirements" class="staff-account-password-requirements" aria-live="polite" hidden>
+                    <li data-password-rule="length">At least 12 characters</li>
+                    <li data-password-rule="lower">A lowercase letter</li>
+                    <li data-password-rule="upper">An uppercase letter</li>
+                    <li data-password-rule="number">A number</li>
+                </ul>
+                <p id="staff-account-message" class="staff-account-message" role="alert" hidden></p>
+                <div class="staff-schedule-editor-actions">
+                    <button type="button" id="staff-account-cancel" class="staff-action-secondary">Cancel</button>
+                    <button type="submit" id="staff-account-submit" class="staff-action-primary">Create Account</button>
+                </div>
+            </form>
         </div>
     </div>
     <!-- TOAST NOTIFICATION BANNER -->
