@@ -154,3 +154,150 @@ test('new password requirements enforce length, mixed case, and a digit', () => 
         number: false
     });
 });
+
+function createPasswordChangePageContext(setupPending) {
+    let submitHandler;
+    let requestBody;
+    const redirects = [];
+    const elements = {
+        'password-change-form': {
+            addEventListener(eventName, handler) {
+                if (eventName === 'submit') submitHandler = handler;
+            },
+            reset() {}
+        },
+        'password-change-current': {
+            value: setupPending ? '' : 'TemporaryPassword7',
+            required: true,
+            addEventListener() {}
+        },
+        'password-change-current-field': { hidden: false },
+        'password-change-new': {
+            value: 'NewSecurePassword8',
+            addEventListener() {}
+        },
+        'password-change-confirm': {
+            value: 'NewSecurePassword8',
+            addEventListener() {}
+        },
+        'password-change-message': { textContent: '', hidden: true },
+        'password-change-submit': { disabled: false, textContent: 'Update Password' },
+        'password-change-title': { textContent: '' },
+        'password-change-description': { textContent: '' },
+        'password-change-signout': { addEventListener() {} }
+    };
+    const context = vm.createContext({
+        window: {
+            addEventListener() {},
+            location: {
+                replace(destination) {
+                    redirects.push(destination);
+                }
+            },
+            sessionStorage: {
+                getItem() {
+                    return null;
+                },
+                setItem() {}
+            }
+        },
+        document: {
+            body: { dataset: { page: 'change-password' } },
+            getElementById(id) {
+                return elements[id] || null;
+            },
+            querySelectorAll() {
+                return [];
+            },
+            querySelector() {
+                return null;
+            }
+        },
+        localStorage: {
+            getItem() {
+                return null;
+            },
+            removeItem() {},
+            setItem() {}
+        },
+        sessionStorage: {
+            getItem() {
+                return null;
+            },
+            clear() {}
+        },
+        console
+    });
+
+    vm.runInContext(appSource, context);
+    vm.runInContext(
+        `currentAuthUser = {
+            id: 'staff-user',
+            app_metadata: { password_setup_pending: ${setupPending} }
+        };`,
+        context
+    );
+    context.clearSensitiveApplicationData = () => {};
+    context.db = {
+        functions: {
+            async invoke(_functionName, { body }) {
+                requestBody = body;
+                return {
+                    data: { success: true, requireFreshLogin: true },
+                    error: null
+                };
+            }
+        },
+        auth: {
+            async signOut() {
+                return { error: null };
+            }
+        }
+    };
+    context.initializePasswordChangePage();
+
+    return {
+        context,
+        elements,
+        redirects,
+        getRequestBody: () => requestBody,
+        submit: () => submitHandler({ preventDefault() {} })
+    };
+}
+
+test('confirmed new accounts set their password without receiving a temporary password', async () => {
+    const {
+        elements,
+        redirects,
+        getRequestBody,
+        submit
+    } = createPasswordChangePageContext(true);
+
+    assert.equal(elements['password-change-current-field'].hidden, true);
+    assert.equal(elements['password-change-current'].required, false);
+    assert.equal(elements['password-change-title'].textContent, 'Set your password');
+    await submit();
+
+    assert.deepEqual(JSON.parse(JSON.stringify(getRequestBody())), {
+        setupWithEmailLink: true,
+        newPassword: 'NewSecurePassword8'
+    });
+    assert.deepEqual(redirects, ['index.html?password=changed']);
+});
+
+test('password resets still require the current temporary password', async () => {
+    const {
+        elements,
+        getRequestBody,
+        submit
+    } = createPasswordChangePageContext(false);
+
+    assert.equal(elements['password-change-current-field'].hidden, false);
+    assert.equal(elements['password-change-current'].required, true);
+    await submit();
+
+    assert.deepEqual(JSON.parse(JSON.stringify(getRequestBody())), {
+        currentPassword: 'TemporaryPassword7',
+        newPassword: 'NewSecurePassword8'
+    });
+});

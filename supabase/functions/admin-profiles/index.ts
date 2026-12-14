@@ -40,6 +40,12 @@ function validPassword(value: unknown): value is string {
         /\d/.test(value);
 }
 
+function generateInitialAuthPassword() {
+    const bytes = crypto.getRandomValues(new Uint8Array(32));
+    const randomHex = Array.from(bytes, byte => byte.toString(16).padStart(2, "0")).join("");
+    return `aA1${randomHex}`;
+}
+
 function errorStatus(error: { code?: string; message?: string }) {
     if (error.code === "42501") return 403;
     if (error.code === "P0002") return 404;
@@ -279,7 +285,6 @@ Deno.serve(async (request: Request) => {
         const email = cleanText(payload.email).toLowerCase();
         const role = cleanText(payload.role).toLowerCase();
         const specialization = cleanText(payload.specialization);
-        const temporaryPassword = payload.temporaryPassword;
         const requestId = cleanText(payload.requestId);
 
         if (!fullName || fullName.length > 200) {
@@ -291,11 +296,6 @@ Deno.serve(async (request: Request) => {
         if (!allowedRoles.includes(role)) return respond({ error: "Choose a supported staff role." }, 400);
         if (specialization.length > 200) {
             return respond({ error: "Specialization must be 200 characters or fewer." }, 400);
-        }
-        if (!validPassword(temporaryPassword)) {
-            return respond({
-                error: "Temporary passwords must be 12 to 128 characters and include uppercase, lowercase, and numeric characters."
-            }, 400);
         }
         if (!uuidPattern.test(requestId)) {
             return respond({ error: "A valid account-creation request identifier is required." }, 400);
@@ -325,9 +325,9 @@ Deno.serve(async (request: Request) => {
         } else {
             const { data, error } = await supabase.auth.admin.createUser({
                 email,
-                password: temporaryPassword,
+                password: generateInitialAuthPassword(),
                 email_confirm: false,
-                app_metadata: { role },
+                app_metadata: { role, password_setup_pending: true },
                 user_metadata: {
                     full_name: fullName,
                     account_creation_request_id: requestId
@@ -362,6 +362,31 @@ Deno.serve(async (request: Request) => {
 
         if (!authUser) {
             return respond({ error: "Could not confirm the new Auth account." }, 503);
+        }
+
+        if (
+            !authUser.email_confirmed_at &&
+            authUser.app_metadata?.password_setup_pending !== true
+        ) {
+            const { data: setupUser, error: setupFlagError } =
+                await supabase.auth.admin.updateUserById(authUser.id, {
+                    app_metadata: {
+                        ...authUser.app_metadata,
+                        role,
+                        password_setup_pending: true
+                    }
+                });
+            if (setupFlagError || !setupUser.user) {
+                console.error(
+                    "Could not mark the new account for email-link password setup:",
+                    setupFlagError?.message || "No Auth user returned."
+                );
+                return respond({
+                    error: "The account was created but could not prepare its password setup. Retry this same request.",
+                    accountCreated: true
+                }, 503);
+            }
+            authUser = setupUser.user;
         }
 
         const { data: existingStaff, error: existingStaffError } = await supabase
@@ -427,7 +452,7 @@ Deno.serve(async (request: Request) => {
             const emailSent = await sendConfirmationEmail(email);
             if (!emailSent) {
                 return respond({
-                    error: "The account was created but its email confirmation could not be sent. Retry this same request after checking Auth email configuration.",
+                    error: "The account was created but its setup email could not be sent. Retry this same request after checking Auth email configuration.",
                     accountCreated: true
                 }, 503);
             }

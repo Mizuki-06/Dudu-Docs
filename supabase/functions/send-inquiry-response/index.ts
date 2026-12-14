@@ -326,7 +326,10 @@ Deno.serve(async (request: Request) => {
         );
         if (!identityResponse.ok) {
             console.error("Could not verify the authorized Google account:", identityResponse.status);
-            return await failAttempt("Could not verify the clinic Gmail account.", 502);
+            return await failAttempt(
+                "Google could not verify the clinic Gmail account. Reauthorize with the openid and email scopes, then update the refresh token.",
+                503
+            );
         }
         const identity = await identityResponse.json();
         if (

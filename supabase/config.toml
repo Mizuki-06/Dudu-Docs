@@ -1,3 +1,5 @@
+project_id = "dudu-docs"
+
 [functions.patients]
 verify_jwt = true
 
@@ -9,6 +11,10 @@ verify_jwt = true
 
 [functions.send-inquiry-response]
 verify_jwt = true
+
+[auth]
+site_url = "http://localhost:5500"
+additional_redirect_urls = ["http://localhost:5500/**"]
 
 [auth.mfa]
 max_enrolled_factors = 10

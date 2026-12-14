@@ -20,6 +20,7 @@ let appData = {
 };
 let activeReportDateRange = null;
 let reportDateRangeError = '';
+let appointmentReportFilter = null;
 let staffDirectoryFilters = { role: 'all', status: 'all' };
 let currentUserRole = '';
 let currentAuthUser = null;
@@ -471,12 +472,24 @@ function getPasswordRequirementState(password) {
 function initializePasswordChangePage() {
     const form = document.getElementById('password-change-form');
     const currentPassword = document.getElementById('password-change-current');
+    const currentPasswordField = document.getElementById('password-change-current-field');
     const newPassword = document.getElementById('password-change-new');
     const confirmPassword = document.getElementById('password-change-confirm');
     const message = document.getElementById('password-change-message');
     const submit = document.getElementById('password-change-submit');
-    if (!form || !currentPassword || !newPassword || !confirmPassword || !message || !submit) {
+    if (!form || !currentPassword || !currentPasswordField || !newPassword || !confirmPassword || !message || !submit) {
         throw new Error('The password-change form is incomplete.');
+    }
+    const setupWithEmailLink =
+        currentAuthUser?.app_metadata?.password_setup_pending === true;
+    currentPasswordField.hidden = setupWithEmailLink;
+    currentPassword.required = !setupWithEmailLink;
+    const title = document.getElementById('password-change-title');
+    const description = document.getElementById('password-change-description');
+    if (setupWithEmailLink) {
+        title.textContent = 'Set your password';
+        description.textContent =
+            'Your email is confirmed. Choose a secure password before accessing clinic records.';
     }
 
     const setMessage = text => {
@@ -520,7 +533,7 @@ function initializePasswordChangePage() {
             setMessage('The new passwords do not match.');
             return;
         }
-        if (newPassword.value === currentPassword.value) {
+        if (!setupWithEmailLink && newPassword.value === currentPassword.value) {
             setMessage('Choose a new password different from your temporary password.');
             return;
         }
@@ -530,10 +543,15 @@ function initializePasswordChangePage() {
         setMessage('');
         try {
             const { data, error } = await db.functions.invoke('complete-password-change', {
-                body: {
-                    currentPassword: currentPassword.value,
-                    newPassword: newPassword.value
-                }
+                body: setupWithEmailLink
+                    ? {
+                        setupWithEmailLink: true,
+                        newPassword: newPassword.value
+                    }
+                    : {
+                        currentPassword: currentPassword.value,
+                        newPassword: newPassword.value
+                    }
             });
             if (error) {
                 let errorMessage = error.message || 'Could not change your password.';
@@ -1182,6 +1200,7 @@ function renderStaffDirectory() {
         const roleLabel = staff.role ? staff.role.replace(/_/g, ' ') : 'Staff';
         const role = String(staff.role || '').toLowerCase();
         const isDoctor = role === 'doctor' || role === 'physician';
+        const canEditProfile = currentUserRole === 'admin';
         const canResetPassword =
             currentUserRole === 'admin' && staff.has_auth_account === true;
 
@@ -1205,9 +1224,9 @@ function renderStaffDirectory() {
                     <button type="button" class="staff-action-primary" data-view-schedule="${escapeHtml(staff.staff_id)}">
                         <i data-lucide="calendar-days" aria-hidden="true"></i>View Schedule
                     </button>
-                    ${currentUserRole === 'admin' && isDoctor ? `
-                        <button type="button" class="staff-action-secondary" data-edit-schedule="${escapeHtml(staff.staff_id)}" aria-label="Edit schedule for ${escapeHtml(staff.name || 'staff profile')}">
-                            <i data-lucide="pencil" aria-hidden="true"></i>Edit
+                    ${canEditProfile ? `
+                        <button type="button" class="staff-action-secondary" data-edit-staff-profile="${escapeHtml(staff.staff_id)}" aria-label="Edit profile for ${escapeHtml(staff.name || 'staff profile')}">
+                            <i data-lucide="user-round-pen" aria-hidden="true"></i>Edit profile
                         </button>
                     ` : ''}
                     ${canResetPassword ? `
@@ -1310,9 +1329,16 @@ function showStaffSchedule(staffId) {
     const dialog = document.getElementById('staff-schedule-dialog');
     const title = document.getElementById('staff-schedule-title');
     const content = document.getElementById('staff-schedule-content');
+    const editButton = document.getElementById('staff-schedule-edit');
     const staff = (appData.staffDirectory || []).find(item => String(item.staff_id) === String(staffId));
     if (!dialog || !title || !content || !staff) return;
 
+    const role = String(staff.role || '').trim().toLowerCase();
+    if (editButton) {
+        editButton.hidden = currentUserRole !== 'admin' ||
+            !['doctor', 'physician'].includes(role);
+        editButton.dataset.staffId = String(staff.staff_id);
+    }
     title.textContent = `${staff.name || 'Staff member'} schedule`;
     const weekdays = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
     const rows = appData.staffAvailability
@@ -1582,6 +1608,7 @@ function closeStaffScheduleEditor() {
 let staffAccountMode = 'create';
 let staffAccountTargetId = null;
 let staffAccountRequestId = null;
+let staffAccountTemporaryPassword = '';
 
 function setStaffAccountPasswordRequirements(password) {
     const state = getPasswordRequirementState(password);
@@ -1590,6 +1617,41 @@ function setStaffAccountPasswordRequirements(password) {
             item.classList.toggle('is-valid', state[item.dataset.passwordRule] === true);
         });
     return state;
+}
+
+function generateTemporaryPassword() {
+    const cryptoApi = window.crypto;
+    if (!cryptoApi || typeof cryptoApi.getRandomValues !== 'function') {
+        throw new Error('Secure temporary password generation is not available in this browser.');
+    }
+
+    const characterSets = [
+        'abcdefghijklmnopqrstuvwxyz',
+        'ABCDEFGHIJKLMNOPQRSTUVWXYZ',
+        '0123456789'
+    ];
+    const characters = characterSets.join('');
+    const randomIndex = max => {
+        const limit = 256 - (256 % max);
+        const randomByte = new Uint8Array(1);
+        do {
+            cryptoApi.getRandomValues(randomByte);
+        } while (randomByte[0] >= limit);
+        return randomByte[0] % max;
+    };
+
+    const passwordCharacters = characterSets.map(characterSet =>
+        characterSet[randomIndex(characterSet.length)]
+    );
+    while (passwordCharacters.length < 18) {
+        passwordCharacters.push(characters[randomIndex(characters.length)]);
+    }
+    for (let index = passwordCharacters.length - 1; index > 0; index -= 1) {
+        const swapIndex = randomIndex(index + 1);
+        [passwordCharacters[index], passwordCharacters[swapIndex]] =
+            [passwordCharacters[swapIndex], passwordCharacters[index]];
+    }
+    return passwordCharacters.join('');
 }
 
 function showStaffAccountMessage(message) {
@@ -1610,6 +1672,9 @@ function openStaffAccountModal(mode = 'create', staffId = null) {
     const passwordLabel = document.getElementById('staff-account-password-label');
     const submit = document.getElementById('staff-account-submit');
     const passwordInput = document.getElementById('staff-account-password');
+    const passwordField = document.getElementById('staff-account-password-field');
+    const passwordRequirements = document.getElementById('staff-account-password-requirements');
+    const setupNote = document.getElementById('staff-account-setup-note');
     const target = staffId && appData.staffDirectory.find(
         staff => String(staff.staff_id) === String(staffId)
     );
@@ -1617,6 +1682,16 @@ function openStaffAccountModal(mode = 'create', staffId = null) {
     if (mode === 'reset' && !target) {
         showToast('Could not find this staff account.');
         return;
+    }
+
+    let temporaryPassword = '';
+    if (mode === 'reset') {
+        try {
+            temporaryPassword = generateTemporaryPassword();
+        } catch (error) {
+            showToast(error.message || 'Could not generate a secure temporary password.');
+            return;
+        }
     }
 
     if (mode === 'create' && !staffAccountRequestId) form.reset();
@@ -1639,7 +1714,13 @@ function openStaffAccountModal(mode = 'create', staffId = null) {
     title.textContent = mode === 'reset' ? 'Reset temporary password' : 'Add Staff Account';
     passwordLabel.textContent = mode === 'reset' ? 'New temporary password' : 'Temporary password';
     submit.textContent = mode === 'reset' ? 'Reset Password' : 'Create Account';
-    passwordInput.value = mode === 'create' ? passwordInput.value : '';
+    passwordInput.value = temporaryPassword;
+    passwordInput.required = mode === 'reset';
+    passwordInput.disabled = mode !== 'reset';
+    passwordField.hidden = mode !== 'reset';
+    passwordRequirements.hidden = mode !== 'reset';
+    setupNote.hidden = mode === 'reset';
+    staffAccountTemporaryPassword = temporaryPassword;
     const roleInput = document.getElementById('staff-account-role');
     const specializationField = document.getElementById('staff-account-specialization-field');
     const specializationInput = document.getElementById('staff-account-specialization');
@@ -1651,7 +1732,8 @@ function openStaffAccountModal(mode = 'create', staffId = null) {
     modal.hidden = false;
     modal.setAttribute('aria-hidden', 'false');
     if (window.lucide) lucide.createIcons();
-    passwordInput.focus();
+    if (mode === 'reset') passwordInput.focus();
+    else document.getElementById('staff-account-name').focus();
 }
 
 function closeStaffAccountModal() {
@@ -1660,6 +1742,7 @@ function closeStaffAccountModal() {
     modal.hidden = true;
     modal.setAttribute('aria-hidden', 'true');
     document.getElementById('staff-account-password').value = '';
+    if (!staffAccountRequestId) staffAccountTemporaryPassword = '';
     document.getElementById('add-staff-account-button')?.focus();
     if (staffAccountMode === 'reset') {
         document.getElementById('staff-account-form')?.reset();
@@ -1693,6 +1776,159 @@ async function callAdminProfiles(body) {
     throw requestError;
 }
 
+let staffProfileEditTargetId = null;
+let lastStaffProfileEditTrigger = null;
+
+function showStaffProfileEditorError(message) {
+    const error = document.getElementById('staff-profile-error');
+    if (!error) return;
+    error.textContent = message;
+    error.hidden = !message;
+}
+
+function openStaffProfileEditor(staffId) {
+    if (currentUserRole !== 'admin') {
+        showToast('Only administrators can edit staff profiles.');
+        return;
+    }
+
+    const staff = (appData.staffDirectory || []).find(
+        item => String(item.staff_id) === String(staffId)
+    );
+    const modal = document.getElementById('staff-profile-modal');
+    const form = document.getElementById('staff-profile-form');
+    if (!staff || !modal || !form) {
+        showToast('Could not find this staff profile.');
+        return;
+    }
+
+    const emailInput = document.getElementById('staff-profile-email');
+    const emailNote = document.getElementById('staff-profile-email-note');
+    document.getElementById('staff-profile-name').value = staff.name || '';
+    emailInput.value = staff.email || '';
+    emailInput.disabled = staff.has_auth_account !== true;
+    document.getElementById('staff-profile-role').value = staff.role || 'clinic_staff';
+    document.getElementById('staff-profile-specialization').value = staff.specialty || '';
+    emailNote.textContent = staff.has_auth_account
+        ? ''
+        : 'This profile has no linked sign-in account, so its email cannot be changed here.';
+    emailNote.hidden = staff.has_auth_account === true;
+    showStaffProfileEditorError('');
+
+    staffProfileEditTargetId = staff.staff_id;
+    lastStaffProfileEditTrigger = document.activeElement;
+    modal.hidden = false;
+    modal.setAttribute('aria-hidden', 'false');
+    document.getElementById('staff-profile-name').focus();
+    if (window.lucide) lucide.createIcons();
+}
+
+function closeStaffProfileEditor() {
+    const modal = document.getElementById('staff-profile-modal');
+    if (!modal || modal.hidden) return;
+    modal.hidden = true;
+    modal.setAttribute('aria-hidden', 'true');
+    document.getElementById('staff-profile-form').reset();
+    staffProfileEditTargetId = null;
+    showStaffProfileEditorError('');
+    lastStaffProfileEditTrigger?.focus();
+}
+
+function updateSignedInProfileAfterStaffEdit(profile) {
+    if (!currentStaff || String(currentStaff.staff_id) !== String(profile.staff_id)) return;
+
+    currentStaff = {
+        ...currentStaff,
+        full_name: profile.full_name,
+        role: profile.role,
+        status: profile.status,
+        specialization: profile.specialization
+    };
+    currentUserRole = profile.role;
+
+    try {
+        const savedProfile = JSON.parse(
+            localStorage.getItem('babydududocs_current_user') || 'null'
+        );
+        if (savedProfile && String(savedProfile.staffId) === String(profile.staff_id)) {
+            savedProfile.fullName = profile.full_name;
+            savedProfile.name = profile.full_name;
+            savedProfile.email = profile.email || savedProfile.email;
+            savedProfile.role = profile.role;
+            localStorage.setItem(
+                'babydududocs_current_user',
+                JSON.stringify(savedProfile)
+            );
+        }
+    } catch (error) {
+        console.error('Could not update the signed-in profile cache:', error);
+    }
+
+    renderCurrentUserProfile();
+    applyNavigationPermissions(profile.role);
+}
+
+async function saveStaffProfileEditor(event) {
+    event.preventDefault();
+    const form = event.currentTarget;
+    if (!form.checkValidity()) {
+        form.reportValidity();
+        return;
+    }
+
+    const staff = appData.staffDirectory.find(
+        item => String(item.staff_id) === String(staffProfileEditTargetId)
+    );
+    if (currentUserRole !== 'admin' || !staff) {
+        showStaffProfileEditorError('This staff profile is no longer available for editing.');
+        return;
+    }
+
+    const saveButton = document.getElementById('staff-profile-save');
+    const emailInput = document.getElementById('staff-profile-email');
+    saveButton.disabled = true;
+    showStaffProfileEditorError('');
+
+    try {
+        const data = await callAdminProfiles({
+            action: 'update',
+            staffId: String(staff.staff_id),
+            profile: {
+                full_name: document.getElementById('staff-profile-name').value.trim(),
+                email: emailInput.disabled ? '' : emailInput.value.trim(),
+                role: document.getElementById('staff-profile-role').value,
+                specialization: document.getElementById('staff-profile-specialization').value.trim(),
+                status: staff.status || 'active'
+            }
+        });
+        if (!data?.profile) throw new Error('The staff profile service returned no updated profile.');
+
+        const updatedProfile = data.profile;
+        appData.staffDirectory = appData.staffDirectory.map(item =>
+            String(item.staff_id) === String(updatedProfile.staff_id)
+                ? {
+                    ...item,
+                    name: updatedProfile.full_name,
+                    email: updatedProfile.email || '',
+                    role: updatedProfile.role,
+                    status: updatedProfile.status,
+                    specialty: updatedProfile.specialization || '',
+                    has_auth_account: updatedProfile.has_auth_account
+                }
+                : item
+        );
+        updateSignedInProfileAfterStaffEdit(updatedProfile);
+        renderStaffDirectory();
+        closeStaffProfileEditor();
+        showToast('Staff profile saved successfully.');
+    } catch (error) {
+        console.error('Could not save staff profile:', error);
+        showStaffProfileEditorError(error.message || 'Could not save this staff profile.');
+    } finally {
+        saveButton.disabled = false;
+    }
+}
+
 async function refreshManagedStaffDirectory() {
     await fetchManagedStaffDirectory();
     renderStaffDirectory();
@@ -1706,10 +1942,12 @@ async function submitStaffAccountForm(event) {
     }
     const passwordInput = document.getElementById('staff-account-password');
     const password = passwordInput.value;
-    const requirements = setStaffAccountPasswordRequirements(password);
-    if (!Object.values(requirements).every(Boolean)) {
-        showStaffAccountMessage('Meet every temporary password requirement before continuing.');
-        return;
+    if (staffAccountMode === 'reset') {
+        const requirements = setStaffAccountPasswordRequirements(password);
+        if (!Object.values(requirements).every(Boolean)) {
+            showStaffAccountMessage('Meet every temporary password requirement before continuing.');
+            return;
+        }
     }
 
     const submitButton = document.getElementById('staff-account-submit');
@@ -1737,19 +1975,19 @@ async function submitStaffAccountForm(event) {
                 fullName: document.getElementById('staff-account-name').value.trim(),
                 email: document.getElementById('staff-account-email').value.trim(),
                 role: document.getElementById('staff-account-role').value,
-                specialization: document.getElementById('staff-account-specialization').value.trim(),
-                temporaryPassword: password
+                specialization: document.getElementById('staff-account-specialization').value.trim()
             });
         }
 
         passwordInput.value = '';
+        staffAccountTemporaryPassword = '';
         staffAccountRequestId = null;
         closeStaffAccountModal();
         await refreshManagedStaffDirectory();
         showToast(staffAccountMode === 'reset'
             ? 'Temporary password reset. The staff member must change it at next sign-in.'
             : response?.confirmationEmailSent
-                ? 'Staff account created. A confirmation email was sent.'
+                ? 'Staff account created. A secure setup link was sent to the staff email.'
                 : 'Staff account created.');
     } catch (error) {
         if (error.accountCreated) {
@@ -1821,6 +2059,7 @@ function initializeStaffAccountControls() {
         if (!visible) input.value = '';
     });
     document.getElementById('staff-account-password')?.addEventListener('input', event => {
+        staffAccountTemporaryPassword = event.target.value;
         setStaffAccountPasswordRequirements(event.target.value);
         showStaffAccountMessage('');
     });
@@ -1846,6 +2085,8 @@ function initializeStaffDirectoryControls() {
     const dialog = document.getElementById('staff-schedule-dialog');
     const editorDialog = document.getElementById('staff-schedule-editor');
     const editorForm = document.getElementById('staff-schedule-editor-form');
+    const profileModal = document.getElementById('staff-profile-modal');
+    const profileForm = document.getElementById('staff-profile-form');
     if (!searchInput || !filterToggle || !filterPanel || !container) return;
 
     searchInput.addEventListener('input', renderStaffDirectory);
@@ -1879,9 +2120,9 @@ function initializeStaffDirectoryControls() {
             showStaffSchedule(scheduleButton.dataset.viewSchedule);
             return;
         }
-        const editButton = event.target.closest('[data-edit-schedule]');
-        if (editButton) {
-            openStaffScheduleEditor(editButton.dataset.editSchedule);
+        const profileButton = event.target.closest('[data-edit-staff-profile]');
+        if (profileButton) {
+            openStaffProfileEditor(profileButton.dataset.editStaffProfile);
             return;
         }
         const resetButton = event.target.closest('[data-reset-staff-password]');
@@ -1899,8 +2140,21 @@ function initializeStaffDirectoryControls() {
     });
     initializeStaffAccountControls();
     document.getElementById('staff-schedule-close')?.addEventListener('click', closeStaffSchedule);
+    document.getElementById('staff-schedule-edit')?.addEventListener('click', event => {
+        const staffId = event.currentTarget.dataset.staffId;
+        closeStaffSchedule();
+        openStaffScheduleEditor(staffId);
+    });
     dialog?.addEventListener('click', event => {
         if (event.target === dialog) closeStaffSchedule();
+    });
+    document.getElementById('staff-profile-close')
+        ?.addEventListener('click', closeStaffProfileEditor);
+    document.getElementById('staff-profile-cancel')
+        ?.addEventListener('click', closeStaffProfileEditor);
+    profileForm?.addEventListener('submit', saveStaffProfileEditor);
+    profileModal?.addEventListener('click', event => {
+        if (event.target === profileModal) closeStaffProfileEditor();
     });
     document.getElementById('staff-schedule-editor-close')?.addEventListener('click', closeStaffScheduleEditor);
     document.getElementById('staff-schedule-editor-cancel')?.addEventListener('click', () => {
@@ -1932,6 +2186,7 @@ function initializeStaffDirectoryControls() {
         if (event.key !== 'Escape') return;
         closeStaffSchedule();
         closeStaffScheduleEditor();
+        closeStaffProfileEditor();
         closeStaffAccountModal();
     });
 }
@@ -2225,13 +2480,16 @@ function renderDashboardMetrics() {
     if (activeDoctors) activeDoctors.textContent = appData.doctorsError ? '—' : appData.doctors.length.toLocaleString();
     renderWeeklyTrafficChart();
     renderReportMetrics();
+    renderAppointmentReportResults();
 }
 
 function getPendingAppointmentCount(appointments = appData.appointments) {
+    return appointments.filter(isPendingAppointment).length;
+}
+
+function isPendingAppointment(appointment) {
     const closedStatuses = ['Completed', 'Cancelled', 'No-show'];
-    return appointments.filter(appointment =>
-        !closedStatuses.includes(normalizeAppointmentStatus(appointment.status))
-    ).length;
+    return !closedStatuses.includes(normalizeAppointmentStatus(appointment.status));
 }
 
 function getAppointmentsNeedingOutcomeCount(appointments = appData.appointments) {
@@ -2292,6 +2550,23 @@ function getReportAppointments(appointments = appData.appointments) {
         const appointmentDate = getReportDateKey(appointment.date);
         return appointmentDate && appointmentDate >= from && appointmentDate <= to;
     });
+}
+
+function getReportAppointmentHref(status) {
+    if (
+        !['pending', 'needs-outcome'].includes(status) ||
+        !activeReportDateRange ||
+        reportDateRangeError
+    ) {
+        return 'appointments.html';
+    }
+
+    const params = new URLSearchParams({
+        report_status: status,
+        from: activeReportDateRange.from,
+        to: activeReportDateRange.to
+    });
+    return `appointments.html?${params.toString()}`;
 }
 
 function getUniquePatientRecordCount(patients = appData.patients) {
@@ -2379,6 +2654,9 @@ function renderReportMetrics() {
             : getAppointmentsNeedingOutcomeCount(appointments).toLocaleString();
     }
     if (activeDoctors) activeDoctors.textContent = appData.doctorsError ? '—' : getActiveDoctorCount().toLocaleString();
+    document.querySelectorAll('[data-report-appointments-link]').forEach(link => {
+        link.href = getReportAppointmentHref(link.dataset.reportAppointmentsLink);
+    });
     renderAppointmentsByServiceChart();
     renderAppointmentsByStatusChart();
     renderMonthlyPatientTrafficChart();
@@ -3728,7 +4006,7 @@ function escapeHtml(value) {
 // --- 8. CALENDAR AND SCHEDULER ---
 let calendarMonth = new Date(new Date().getFullYear(), new Date().getMonth(), 1);
 let selectedCalendarDate = new Date();
-let appliedAppointmentFilters = { from: '', to: '', doctor: '', view: 'all' };
+let appliedAppointmentFilters = { from: '', to: '', doctor: '', view: 'all', status: '' };
 
 function dateKey(d) {
     const x = new Date(d.getFullYear(), d.getMonth(), d.getDate());
@@ -3736,7 +4014,7 @@ function dateKey(d) {
 }
 
 function getFilteredAppointments() {
-    const { from, to, doctor, view } = appliedAppointmentFilters;
+    const { from, to, doctor, view, status } = appliedAppointmentFilters;
     const today = dateKey(new Date());
     const query = (document.getElementById('appointment-search')?.value || '').trim().toLowerCase();
     return appData.appointments.filter(appointment =>
@@ -3744,8 +4022,95 @@ function getFilteredAppointments() {
         (!to || appointment.date <= to) &&
         (!doctor || appointment.doctor === doctor) &&
         (view === 'all' || (view === 'today' ? appointment.date === today : appointment.date > today)) &&
+        (!status || (status === 'pending'
+            ? isPendingAppointment(appointment)
+            : normalizeAppointmentStatus(appointment.status) === 'Needs Review')) &&
         (!query || `${appointment.patient} ${appointment.doctor} ${appointment.service} ${appointment.notes || ''}`.toLowerCase().includes(query))
     );
+}
+
+function initializeAppointmentReportFilter() {
+    const params = new URLSearchParams(window.location.search);
+    const status = params.get('report_status');
+    if (!status) return;
+
+    const from = getReportDateKey(params.get('from'));
+    const to = getReportDateKey(params.get('to'));
+    if (
+        !['pending', 'needs-outcome'].includes(status) ||
+        !from ||
+        !to ||
+        from > to
+    ) {
+        console.warn('Ignoring an invalid appointment report filter.');
+        return;
+    }
+
+    appointmentReportFilter = { status, from, to };
+    appliedAppointmentFilters = {
+        from,
+        to,
+        doctor: '',
+        view: 'all',
+        status
+    };
+}
+
+function renderAppointmentReportResults() {
+    const section = document.getElementById('appointment-report-results');
+    const title = document.getElementById('appointment-report-results-title');
+    const summary = document.getElementById('appointment-report-results-summary');
+    const list = document.getElementById('appointment-report-results-list');
+    if (!section || !title || !summary || !list) return;
+
+    section.hidden = !appointmentReportFilter;
+    if (!appointmentReportFilter) return;
+
+    const { status, from, to } = appointmentReportFilter;
+    const needsOutcome = status === 'needs-outcome';
+    const appointments = getFilteredAppointments();
+    title.textContent = needsOutcome ? 'Appointments needing an outcome' : 'Pending appointments';
+    summary.textContent = `Showing ${appointments.length} appointment${appointments.length === 1 ? '' : 's'} from ${from} to ${to}.`;
+    list.replaceChildren();
+
+    if (appData.appointmentsError) {
+        const error = document.createElement('p');
+        error.className = 'rounded-xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-700';
+        error.textContent = 'Appointments could not be loaded. Please refresh and try again.';
+        list.append(error);
+        return;
+    }
+
+    if (!appointments.length) {
+        const empty = document.createElement('p');
+        empty.className = 'rounded-xl bg-slate-50 p-4 text-sm text-slate-500';
+        empty.textContent = `No ${needsOutcome ? 'appointments needing an outcome' : 'pending appointments'} in this date range.`;
+        list.append(empty);
+        return;
+    }
+
+    appointments.forEach(appointment => {
+        const card = document.createElement('article');
+        card.className = 'appointment-report-result-card';
+
+        const details = document.createElement('div');
+        const service = document.createElement('h3');
+        service.className = 'font-semibold text-slate-800';
+        service.textContent = appointment.service || 'Appointment';
+        const patient = document.createElement('p');
+        patient.className = 'mt-1 text-sm text-slate-600';
+        patient.textContent = `${appointment.patient || 'Unknown Patient'} · ${appointment.doctor || 'Unknown Staff'}`;
+        const schedule = document.createElement('p');
+        schedule.className = 'mt-1 text-xs text-slate-500';
+        schedule.textContent = `${appointment.date} · ${appointment.time}`;
+        const appointmentStatus = document.createElement('p');
+        appointmentStatus.className = 'mt-2 text-xs font-semibold text-slate-700';
+        appointmentStatus.textContent = normalizeAppointmentStatus(appointment.status);
+        details.append(service, patient, schedule, appointmentStatus);
+
+        card.append(details, createAppointmentActions(appointment));
+        list.append(card);
+    });
 }
 
 function createAppointmentActions(appointment) {
@@ -4192,6 +4557,7 @@ function initAppointmentControls() {
 // --- 9. APP INITIALIZATION LISTENER ---
 window.addEventListener('load', function() {
     initializePageNavigation();
+    initializeAppointmentReportFilter();
     initializeStaffDirectoryControls();
     initializeReportDateFilters();
     initializeAppointmentDialogAccessibility();
@@ -4213,9 +4579,6 @@ window.addEventListener('load', function() {
                 typeof settingsInitializeMfa === 'function'
             ) {
                 await settingsInitializeMfa();
-            }
-            if (typeof settingsInitializeAdminProfiles === 'function') {
-                await settingsInitializeAdminProfiles();
             }
             await loadAllDatabaseRecords();
         } catch (error) {

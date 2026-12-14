@@ -136,9 +136,17 @@ Deno.serve(async (request: Request) => {
     }
     if (!isRecord(payload)) return respond({ error: "Request body must be a JSON object." }, 400);
 
+    const setupWithEmailLink = payload.setupWithEmailLink === true;
+    if (
+        setupWithEmailLink &&
+        (!user.email_confirmed_at || user.app_metadata?.password_setup_pending !== true)
+    ) {
+        return respond({ error: "This account cannot use email-link password setup." }, 403);
+    }
+
     const currentPassword = payload.currentPassword;
     const newPassword = payload.newPassword;
-    if (typeof currentPassword !== "string" || !currentPassword) {
+    if (!setupWithEmailLink && (typeof currentPassword !== "string" || !currentPassword)) {
         return respond({ error: "Enter your current temporary password." }, 400);
     }
     if (!validPassword(newPassword)) {
@@ -146,7 +154,7 @@ Deno.serve(async (request: Request) => {
             error: "The new password must be 12 to 128 characters and include uppercase, lowercase, and numeric characters."
         }, 400);
     }
-    if (newPassword === currentPassword) {
+    if (!setupWithEmailLink && newPassword === currentPassword) {
         return respond({ error: "Choose a new password different from your temporary password." }, 400);
     }
 
@@ -170,54 +178,67 @@ Deno.serve(async (request: Request) => {
     }
 
     try {
-        const { data: canAttempt, error: rateLimitError } = await serviceClient.rpc(
-            "consume_password_verification_attempt",
-            { p_auth_user_id: user.id }
-        );
-        if (rateLimitError) {
-            console.error("Could not apply password-verification rate limit:", rateLimitError.message);
-            return respond({ error: "Could not verify your current password right now." }, 503);
-        }
-        if (canAttempt !== true) {
-            return respond(
-                { error: "Too many password verification attempts. Wait 15 minutes before trying again." },
-                429,
-                { "Retry-After": "900" }
+        if (!setupWithEmailLink) {
+            if (typeof currentPassword !== "string") {
+                return respond({ error: "Enter your current temporary password." }, 400);
+            }
+            const { data: canAttempt, error: rateLimitError } = await serviceClient.rpc(
+                "consume_password_verification_attempt",
+                { p_auth_user_id: user.id }
             );
-        }
-
-        const verificationClient = createClient(supabaseUrl, publishableKey, {
-            auth: { autoRefreshToken: false, persistSession: false, detectSessionInUrl: false }
-        });
-        let verified = false;
-        try {
-            const { data, error } = await verificationClient.auth.signInWithPassword({
-                email: user.email,
-                password: currentPassword
-            });
-            if (error) {
+            if (rateLimitError) {
+                console.error("Could not apply password-verification rate limit:", rateLimitError.message);
+                return respond({ error: "Could not verify your current password right now." }, 503);
+            }
+            if (canAttempt !== true) {
                 return respond(
-                    { error: "The current temporary password could not be verified." },
-                    Number(error.status) >= 500 ? 503 : 400
+                    { error: "Too many password verification attempts. Wait 15 minutes before trying again." },
+                    429,
+                    { "Retry-After": "900" }
                 );
             }
-            if (!data.user || data.user.id !== user.id) {
-                return respond({ error: "The verified account does not match your signed-in account." }, 401);
+
+            const verificationClient = createClient(supabaseUrl, publishableKey, {
+                auth: { autoRefreshToken: false, persistSession: false, detectSessionInUrl: false }
+            });
+            let verified = false;
+            try {
+                const { data, error } = await verificationClient.auth.signInWithPassword({
+                    email: user.email,
+                    password: currentPassword
+                });
+                if (error) {
+                    return respond(
+                        { error: "The current temporary password could not be verified." },
+                        Number(error.status) >= 500 ? 503 : 400
+                    );
+                }
+                if (!data.user || data.user.id !== user.id) {
+                    return respond({ error: "The verified account does not match your signed-in account." }, 401);
+                }
+                verified = true;
+            } finally {
+                const { error: signOutError } =
+                    await verificationClient.auth.signOut({ scope: "local" });
+                if (signOutError) {
+                    console.error("Could not clear the temporary verification session from memory:", signOutError.message);
+                }
             }
-            verified = true;
-        } finally {
-            const { error: signOutError } =
-                await verificationClient.auth.signOut({ scope: "local" });
-            if (signOutError) {
-                console.error("Could not clear the temporary verification session from memory:", signOutError.message);
-            }
+            if (!verified) return respond({ error: "The current password could not be verified." }, 401);
         }
 
-        if (!verified) return respond({ error: "The current password could not be verified." }, 401);
-
+        const passwordUpdate = user.app_metadata?.password_setup_pending === true
+            ? {
+                password: newPassword,
+                app_metadata: {
+                    ...user.app_metadata,
+                    password_setup_pending: false
+                }
+            }
+            : { password: newPassword };
         const { error: passwordError } = await serviceClient.auth.admin.updateUserById(
             user.id,
-            { password: newPassword }
+            passwordUpdate
         );
         if (passwordError) {
             console.error("Supabase Auth rejected the password change:", passwordError.message);
@@ -231,7 +252,7 @@ Deno.serve(async (request: Request) => {
         if (completionError) {
             console.error("Password updated but the mandatory-change flag could not be cleared:", completionError.message);
             return respond({
-                error: "The password was updated, but this account remains restricted. Retry using the new password or contact an administrator."
+                error: "Your password was updated, but setup could not be completed. Sign out, sign in with your new password, then complete the required password change again."
             }, 503);
         }
 
